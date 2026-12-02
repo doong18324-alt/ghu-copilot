@@ -16,6 +16,7 @@ import rn4 from './rn4.js'
 import rn5 from './rn5.js'
 import rn6 from './rn6.js'
 import rn7 from './rn7.js'
+import rn8 from './rn8.js'
 import rt from './rt.js'
 import rt3 from './rt3.js'
 import rt4 from './rt4.js'
@@ -65,22 +66,24 @@ import him4 from './him4.js'
 import him5 from './him5.js'
 import him6 from './him6.js'
 import him7 from './him7.js'
+import him8 from './him8.js'
 import rd from './rd.js'
 import rd3 from './rd3.js'
 import rd4 from './rd4.js'
 import rd5 from './rd5.js'
 import rd6 from './rd6.js'
 import rd7 from './rd7.js'
+import rd8 from './rd8.js'
 
 export const MORE = {
   pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12],
-  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7],
+  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8],
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7, ...rt8],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7, ...mt8],
   dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9],
   emt: [...emt, ...emt3, ...emt4, ...emt5, ...emt6, ...emt7, ...emt8],
   dt: [...dt, ...dt3, ...dt4, ...dt5, ...dt6, ...dt7, ...dt8],
   opt: [...opt, ...opt3, ...opt4, ...opt5, ...opt6, ...opt7, ...opt8],
-  him: [...him, ...him3, ...him4, ...him5, ...him6, ...him7],
-  rd: [...rd, ...rd3, ...rd4, ...rd5, ...rd6, ...rd7],
+  him: [...him, ...him3, ...him4, ...him5, ...him6, ...him7, ...him8],
+  rd: [...rd, ...rd3, ...rd4, ...rd5, ...rd6, ...rd7, ...rd8],
 }
