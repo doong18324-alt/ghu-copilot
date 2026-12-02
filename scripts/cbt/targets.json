@@ -1,0 +1,13 @@
+{
+  "_note": "직종별 최신 국시원 공개 기출 문항 수와 10배 목표. 2026-12 확인. him은 2교시 번호 확인이 불완전해 근사값.",
+  "pt":  {"name": "물리치료사", "exam": 190, "target": 1900},
+  "rn":  {"name": "간호사", "exam": 295, "target": 2950},
+  "rt":  {"name": "방사선사", "exam": 200, "target": 2000},
+  "mt":  {"name": "임상병리사", "exam": 215, "target": 2150},
+  "dh":  {"name": "치과위생사", "exam": 200, "target": 2000},
+  "emt": {"name": "1급 응급구조사", "exam": 230, "target": 2300},
+  "dt":  {"name": "치과기공사", "exam": 205, "target": 2050},
+  "opt": {"name": "안경사", "exam": 190, "target": 1900},
+  "him": {"name": "보건의료정보관리사", "exam": 192, "target": 1920},
+  "rd":  {"name": "영양사", "exam": 220, "target": 2200}
+}
