@@ -5,6 +5,11 @@ import pt4 from './pt4.js'
 import pt5 from './pt5.js'
 import pt6 from './pt6.js'
 import pt7 from './pt7.js'
+import pt8 from './pt8.js'
+import pt9 from './pt9.js'
+import pt10 from './pt10.js'
+import pt11 from './pt11.js'
+import pt12 from './pt12.js'
 import rn from './rn.js'
 import rn3 from './rn3.js'
 import rn4 from './rn4.js'
@@ -61,7 +66,7 @@ import rd6 from './rd6.js'
 import rd7 from './rd7.js'
 
 export const MORE = {
-  pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7],
+  pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12],
   rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7],
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7],
