@@ -6,7 +6,6 @@ export const NATIVE = {
   'toast-maker': lazy(() => import('./toast-maker.jsx')),
   'mind-rest': lazy(() => import('./mind-rest.jsx')),
   'advising-guide': lazy(() => import('./advising-guide.jsx')),
-  'rules-chatbot': lazy(() => import('./rules-chatbot.jsx')),
   'complaint-script': lazy(() => import('./complaint-script.jsx')),
   'easy-explainer': lazy(() => import('./easy-explainer.jsx')),
   'license-cbt': lazy(() => import('./license-cbt.jsx')),

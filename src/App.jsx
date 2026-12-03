@@ -2,10 +2,11 @@ import { lazy, Suspense } from 'react'
 const VitalOnCare = lazy(() => import('./webapps/vital-oncare.jsx'))
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
-import { ChatPage, FilesPage, Login, TaskPage } from './pages/common.jsx'
-import { StaffHome, Projects, Todo, OfficialDocs, Meeting, RulesQA, Evaluation } from './pages/staff.jsx'
+import { FilesPage, Login, TaskPage } from './pages/common.jsx'
+import { JihuPage } from './pages/jihu.jsx'
+import { StaffHome, Projects, Todo, OfficialDocs, Meeting, Evaluation } from './pages/staff.jsx'
 import { FacultyHome, Courses, BotBuilder, ItemGen, Analytics, Training } from './pages/faculty.jsx'
-import { StudentHome, MyCourses, Exam, Clinical, StudyRoom, CampusQA, Notes } from './pages/student.jsx'
+import { StudentHome, MyCourses, Exam, Clinical, StudyRoom, Notes } from './pages/student.jsx'
 import { ProgramAdmin, Programs, Achievements } from './pages/shared.jsx'
 import { AdminHome, Models, Users, Connection } from './pages/admin.jsx'
 import { PublicLayout, Root, Home, About, Showcase, Article, Recruit } from './pages/public.jsx'
@@ -37,12 +38,11 @@ export default function App() {
 
       <Route path="/staff" element={<Layout />}>
         <Route index element={<StaffHome />} />
-        <Route path="chat" element={<ChatPage />} />
+        <Route path="chat" element={<JihuPage />} />
         <Route path="todo" element={<Todo />} />
         <Route path="projects" element={<Projects />} />
         <Route path="docs" element={<OfficialDocs />} />
         <Route path="meeting" element={<Meeting />} />
-        <Route path="rules" element={<RulesQA />} />
         <Route path="evaluation" element={<Evaluation />} />
         <Route path="program-admin" element={<ProgramAdmin />} />
         <Route path="achievements" element={<Achievements />} />
@@ -56,7 +56,7 @@ export default function App() {
 
       <Route path="/faculty" element={<Layout />}>
         <Route index element={<FacultyHome />} />
-        <Route path="chat" element={<ChatPage />} />
+        <Route path="chat" element={<JihuPage />} />
         <Route path="courses" element={<Courses />} />
         <Route path="bot" element={<BotBuilder />} />
         <Route path="design" element={<TaskPage task="design" title="수업 설계 조교" desc="학습목표, 차시 구성, 활동, 평가 루브릭을 함께 설계합니다." placeholder="예: 보행분석 3주차 90분 수업을 설계해 줘" />} />
@@ -75,12 +75,11 @@ export default function App() {
 
       <Route path="/student" element={<Layout />}>
         <Route index element={<StudentHome />} />
-        <Route path="chat" element={<ChatPage />} />
+        <Route path="chat" element={<JihuPage />} />
         <Route path="courses" element={<MyCourses />} />
         <Route path="notes" element={<Notes />} />
         <Route path="exam" element={<Exam />} />
         <Route path="clinical" element={<Clinical />} />
-        <Route path="campus" element={<CampusQA />} />
         <Route path="room" element={<StudyRoom />} />
         <Route path="programs" element={<Programs />} />
         <Route path="resume" element={<Resume />} />

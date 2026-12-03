@@ -17,7 +17,7 @@ export const ROLES = {
     greeting: '선생님, 오늘 어떤 업무를 도와드릴까요?',
     groups: [
       { label: '시작', items: [['', '홈'], ['chat', '지후 AI'], ['todo', '할 일']] },
-      { label: '행정 업무', items: [['projects', '업무 프로젝트'], ['docs', '공문·기안 작성'], ['meeting', '회의 도우미'], ['rules', '규정 근거 Q&A'], ['evaluation', '평가·인증 자료함'], ['webapps', '직원 웹앱'], ['prompts', '프롬프트 라이브러리'], ['manuals', 'AI 활용 매뉴얼']] },
+      { label: '행정 업무', items: [['projects', '업무 프로젝트'], ['docs', '공문·기안 작성'], ['meeting', '회의 도우미'], ['evaluation', '평가·인증 자료함'], ['webapps', '직원 웹앱'], ['prompts', '프롬프트 라이브러리'], ['manuals', 'AI 활용 매뉴얼']] },
       { label: '분석·자료', items: [['analysis', '문서·데이터 분석'], ['research', '심층 리서치'], ['files', '파일함']] },
       { label: '모집·공유', items: [['program-admin', '프로그램 등록·관리'], ['achievements', 'AI 활용 실적']] },
     ],
@@ -36,7 +36,7 @@ export const ROLES = {
     greeting: '오늘도 한 걸음씩 가 봐요',
     groups: [
       { label: '학습', items: [['', '홈'], ['chat', '지후 AI'], ['courses', '내 교과목방'], ['notes', '학습 노트'], ['exam', '국가고시 대비'], ['clinical', '실습 일지 도우미'], ['oncare', '지역사회 건강관리(온케어)'], ['webapps', '학생 웹앱'], ['prompts', '프롬프트 라이브러리'], ['manuals', 'AI 활용 매뉴얼']] },
-      { label: '학교생활', items: [['campus', '학교생활 Q&A'], ['room', '스터디룸 예약'], ['programs', '프로그램 신청'], ['resume', '이력서 만들기'], ['achievements', 'AI 활용 실적'], ['files', '파일함']] },
+      { label: '학교생활', items: [['room', '스터디룸 예약'], ['programs', '프로그램 신청'], ['resume', '이력서 만들기'], ['achievements', 'AI 활용 실적'], ['files', '파일함']] },
     ],
   },
   admin: {

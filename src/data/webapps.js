@@ -125,15 +125,6 @@ export const WEBAPPS = [
     caution: '실제 환자의 이름·병실·등록번호는 쓰지 말고 익명으로 적으세요.',
   },
   {
-    id: 'rules-chatbot', mono: '학칙', tone: 'blue', version: 'V1', stored: true,
-    title: '학칙·대학 규정 Q&A 챗봇',
-    summary: '학칙·장학·인사 규정 파일을 올리면 질문에 맞는 조항을 근거로 답합니다.',
-    roles: ['student', 'faculty', 'staff'], category: '규정·민원',
-    tags: ['학칙', '규정', '장학', '휴학', '인사 규정', '조항', '챗봇'],
-    features: ['규정 PDF 업로드', '조항 근거 답변', '샘플 학칙으로 바로 체험'],
-    caution: '올리는 규정이 현재 시행 중인 최신 개정본인지 먼저 확인하세요.',
-  },
-  {
     id: 'advising-guide', mono: '지도', tone: 'green', version: 'V1',
     title: '지도학생 진로·학업 위기 상담 가이드',
     summary: '면담 전에 학생 상황을 고르면 공감 화법과 교내 지원 프로그램 연계 방안을 정리합니다.',
@@ -237,7 +228,7 @@ for (const a of WEBAPPS) { const f = ICONS[`../assets/apps/icons/${a.id}.jpg`]; 
 
 export const appUrl = a => `./webapps/${a.id}.html`
 // 바이탈 디자인으로 다시 만든 앱(src/webapps/index.js에 등록)은 이 목록에 있습니다.
-export const NATIVE_IDS = ['press-notice', 'toast-maker', 'mind-rest', 'advising-guide', 'rules-chatbot', 'complaint-script', 'easy-explainer', 'license-cbt', 'admission-studio', 'career-clinic', 'home-massage', 'diet-planner', 'pet-signal', 'voucher-checker', 'future-strategy', 'privacy-shield', 'item-analysis', 'grading-helper', 'reflection-journal', 'lecture-cqi', 'senior-fitness', 'vital-oncare', 'ipe-conference', 'surface-anatomy']
+export const NATIVE_IDS = ['press-notice', 'toast-maker', 'mind-rest', 'advising-guide', 'complaint-script', 'easy-explainer', 'license-cbt', 'admission-studio', 'career-clinic', 'home-massage', 'diet-planner', 'pet-signal', 'voucher-checker', 'future-strategy', 'privacy-shield', 'item-analysis', 'grading-helper', 'reflection-journal', 'lecture-cqi', 'senior-fitness', 'vital-oncare', 'ipe-conference', 'surface-anatomy']
 export const appById = id => WEBAPPS.find(a => a.id === id)
 
 // 띄어쓰기·대소문자와 관계없이 제목, 설명, 태그, 기능에서 찾습니다.

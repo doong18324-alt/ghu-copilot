@@ -3,7 +3,7 @@ import { useStored, uid } from '../lib/store.js'
 import { splitArticles } from '../lib/rules.js'
 import { Notice } from './kit.jsx'
 
-/* 규정 파일 보관함: 학칙 Q&A와 민원 응대 앱이 함께 씁니다.
+/* 규정 파일 보관함: 민원 응대 앱이 씁니다.
    PDF·TXT를 이 브라우저 안에서 읽어 글자만 저장하며, 파일은 어디에도 올리지 않습니다. */
 
 // 실제 규정이 아닌 시연용 예시입니다(기존 앱의 샘플 규정 문구를 옮김).

@@ -12,7 +12,7 @@ export function FacultyHome() {
   const [courses] = useCourses()
   return (
     <>
-      <Hero title="수업과 연구, 무엇부터 시작할까요?" desc="강의자료를 올리면 수업 설계, 문항 출제, 강좌봇 구성이 같은 자료를 바탕으로 이어집니다." placeholder="예: 3주차 학습목표와 형성평가 문항을 만들어 줘" chips={['15주 수업계획서 초안', '국가고시형 문항 10개', '루브릭 만들기', '영문 초록 교정']} />
+      <Hero title="수업과 연구, 무엇부터 시작할까요?" desc="학칙과 교학 규정을 물어보면 지후가 해당 조항 원문을 찾아 드립니다." placeholder="예: 성적 입력은 언제까지 해야 하나요?" chips={['수업 책임 시간', '성적 입력 기한', '휴강과 보강', '출석 인정 사유']} />
       <Card title="내 강좌" action={<Link to="courses" className="btn soft" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>강좌 관리</Link>}>
         {courses.length === 0 ? <Empty>개설한 강좌방이 없습니다. 강좌방을 열면 학생이 등록을 신청하고, 승인한 학생만 강좌봇을 쓸 수 있습니다.</Empty> : (
           <div className="table-wrap">

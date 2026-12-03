@@ -723,3 +723,15 @@ button.get-btn { border: none; cursor: pointer; font-family: inherit; }
 .pg-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
 .pg-steps li { position: relative; padding: 3px 10px 3px 12px; font-size: 12px; font-weight: 700; color: var(--faint); background: var(--soft); border-radius: 6px; }
 .pg-steps li.on { background: var(--c); color: #fff; }
+
+/* 지후 AI: 학칙·교학 규정 조항 원문 */
+.jihu-log { max-height: 640px; }
+.msg.jihu-msg { max-width: 100%; white-space: normal; display: flex; flex-direction: column; gap: 8px; }
+.jihu-lead { margin: 0; }
+.jihu-art { background: #fff; border-radius: 12px; padding: 12px 16px; }
+.jihu-art summary { cursor: pointer; font-weight: 700; }
+.jihu-art p { margin: 8px 0 0; line-height: 1.75; font-size: 14.5px; white-space: pre-wrap; }
+.jihu-table-wrap { overflow-x: auto; margin-top: 8px; }
+.jihu-table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
+.jihu-table th, .jihu-table td { border: 1px solid var(--line, #D9DCE3); padding: 6px 10px; text-align: left; vertical-align: top; }
+.jihu-table th { background: var(--soft); font-weight: 700; white-space: nowrap; }

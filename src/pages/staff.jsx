@@ -5,7 +5,6 @@ import { Card, Feature, PageHead, Empty } from '../components/ui.jsx'
 import { useStored, uid } from '../lib/store.js'
 import { askAI } from '../lib/ai.js'
 import { checkDocument } from '../lib/docCheck.js'
-import { splitArticles, searchArticles, SAMPLE_RULES } from '../lib/rules.js'
 
 const STAGES = ['사업계획', '품의·기안', '집행·공문', '정산', '결과보고']
 const STAGE_TASKS = {
@@ -27,7 +26,7 @@ export function StaffHome() {
   const dueToday = open.filter(t => t.due === today).length
   return (
     <>
-      <Hero title="오늘 어떤 업무를 도와드릴까요?" desc="요청에 맞는 AI 모델을 자동으로 고르며, 필요하면 직접 선택할 수 있습니다." placeholder="예: 다음 주 교무회의 안건을 정리해 줘" chips={['회의 안건 정리', '엑셀 실적 집계 방법', '보도자료 초안', '출장 신청 규정 찾기']} />
+      <Hero title="오늘 어떤 업무를 도와드릴까요?" desc="학칙과 교학 규정을 물어보면 지후가 해당 조항 원문을 찾아 드립니다." placeholder="예: 복학 신청은 언제까지 해야 하나요?" chips={['휴학 기간과 횟수', '등록금 반환 기준', '출석 인정 사유', '수업 책임 시간']} />
       <div className="grid">
         <Card title="오늘 챙길 일" action={<Link to="todo" className="small">전체 보기</Link>}>
           <div className="stat-row">
@@ -47,7 +46,6 @@ export function StaffHome() {
         </Card>
       </div>
       <div className="grid">
-        <Feature to="rules" icon="scale" title="규정 근거 Q&A" desc="학칙·규정·지침에서 조항을 찾아 근거로 답합니다." />
         <Feature to="docs" icon="doc" tone="green" title="공문·기안 작성" desc="초안 작성과 발송 전 날짜·맞춤법·개인정보 점검" />
         <Feature to="meeting" icon="check" tone="amber" title="회의 도우미" desc="회의록 정리와 할 일 자동 추출" />
       </div>
@@ -255,56 +253,6 @@ export function Meeting() {
               <button className="btn soft" onClick={() => { setTodos([...actions.map(a => ({ id: uid(), text: a, due: '', done: false })), ...todos]); setActions([]) }}>모두 할 일에 추가</button>
             </>
           )}
-        </Card>
-      </div>
-    </>
-  )
-}
-
-export function RulesQA({ title = '규정 근거 Q&A', desc = '규정 원문을 붙여 넣거나 텍스트 파일로 올리면 질문과 관련된 조항을 찾아 근거로 답합니다. 조항 검색은 지금도 실제로 작동합니다.', storeKey = 'rules:staff', placeholder = '예: 출장 신청은 며칠 전까지 해야 하나요?' }) {
-  const [source, setSource] = useStored(storeKey, SAMPLE_RULES)
-  const [q, setQ] = useState('')
-  const [hits, setHits] = useState(null)
-  const [answer, setAnswer] = useState('')
-  const [busy, setBusy] = useState(false)
-  const articles = splitArticles(source)
-
-  async function ask(e) {
-    e.preventDefault()
-    if (!q.trim()) return
-    const found = searchArticles(articles, q)
-    setHits(found); setAnswer(''); setBusy(true)
-    const context = found.map(a => a.body).join('\n\n')
-    await askAI({ task: 'rules', messages: [{ role: 'user', content: q }], context, onToken: setAnswer })
-    setBusy(false)
-  }
-  async function upload(e) {
-    const f = e.target.files[0]
-    if (!f) return
-    setSource(await f.text()); e.target.value = ''
-  }
-  return (
-    <>
-      <PageHead title={title} desc={desc} />
-      <div className="grid-2">
-        <Card title="질문하기">
-          <form className="row" onSubmit={ask}>
-            <label className="sr-only" htmlFor="rq">질문</label>
-            <input id="rq" className="input" style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} />
-            <button className="btn primary" disabled={busy}>질문</button>
-          </form>
-          {hits && (hits.length === 0 ? <Empty>관련 조항을 찾지 못했습니다. 다른 표현으로 물어보거나 규정 원문을 확인해 주세요.</Empty> : (
-            <div className="stack">
-              <span className="muted small">근거 조항 {hits.length}건</span>
-              {hits.map((h, i) => <div key={i} className="output"><b>{h.no} {h.title && `(${h.title})`}</b>{'\n'}{h.body}</div>)}
-            </div>
-          ))}
-          {answer && <div className="output">{answer}</div>}
-        </Card>
-        <Card title="규정 원문" action={<label className="btn soft" style={{ display: 'inline-flex', alignItems: 'center' }}>텍스트 파일 올리기<input type="file" accept=".txt,.md" className="sr-only" onChange={upload} /></label>}>
-          <p className="muted small">현재 {articles.filter(a => a.no).length}개 조항이 인식되었습니다. "제○조(제목)" 형식으로 나뉩니다. 기본으로 들어 있는 내용은 시연용 예시 규정입니다.</p>
-          <label className="sr-only" htmlFor="rsrc">규정 원문</label>
-          <textarea id="rsrc" className="textarea" style={{ minHeight: 320 }} value={source} onChange={e => setSource(e.target.value)} />
         </Card>
       </div>
     </>

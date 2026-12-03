@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Hero, TaskPage } from './common.jsx'
-import { RulesQA } from './staff.jsx'
 import { Card, Feature, PageHead, Empty, Icon } from '../components/ui.jsx'
 import { useStored } from '../lib/store.js'
 import { askAI } from '../lib/ai.js'
@@ -18,7 +17,7 @@ export function StudentHome() {
   const [courses] = useStored('student-courses', [])
   return (
     <>
-      <Hero title="궁금한 것을 물어보세요" desc="교과목방 질문은 교수님이 올린 강의자료를 근거로, 학교생활 질문은 학칙과 안내문을 근거로 답합니다." placeholder="예: 오늘 배운 근수축 유형을 예시와 함께 정리해 줘" chips={['오늘 수업 요약', '국시 문제 풀기', '휴학 절차 알려 줘', '자기소개서 첨삭']} />
+      <Hero title="궁금한 것을 물어보세요" desc="휴학, 수강신청, 성적, 졸업처럼 학칙과 교학 규정에 있는 내용을 물어보면 지후가 해당 조항 원문을 찾아 드립니다." placeholder="예: 휴학은 몇 학기까지 할 수 있나요?" chips={['휴학 절차 알려 줘', '재수강 성적 인정', '졸업 학점 기준', '학사경고 기준']} />
       <div className="grid">
         <Card title="내 교과목방" action={<Link to="courses" className="small">교과목 등록</Link>}>
           {courses.length === 0 ? <Empty>등록한 교과목이 없습니다. 교수님이 알려 준 참여 코드로 등록하세요.</Empty> : (
@@ -36,7 +35,6 @@ export function StudentHome() {
       <div className="grid">
         <Feature to="notes" icon="doc" tone="amber" title="학습 노트" desc="필기를 요약, 용어, 복습 퀴즈로 정리" />
         <Feature to="clinical" icon="doc" tone="green" title="실습 일지 도우미" desc="환자 식별정보를 자동으로 가리고 일지 정리" />
-        <Feature to="campus" icon="scale" title="학교생활 Q&A" desc="학칙·학사안내 근거로 휴학, 장학, 수강 질문 답변" />
         <Feature to="programs" icon="calendar" tone="green" title="프로그램 신청" desc="서포터즈, 자격증 과정, 비교과를 보고 바로 신청" />
         <Feature to="resume" icon="doc" tone="amber" title="이력서 만들기" desc="사진과 활동을 넣어 PDF·워드 이력서 완성" />
         <Feature to="achievements" icon="check" title="AI 활용 실적" desc="AI로 만든 프로젝트와 앱을 올리고 서로 확인" />
@@ -221,10 +219,6 @@ export function StudyRoom() {
       </Card>
     </>
   )
-}
-
-export function CampusQA() {
-  return <RulesQA title="학교생활 Q&A" desc="학칙과 학사안내 원문을 근거로 답합니다. 실제 운영 시 학사 부서가 원문을 등록하고, 학생 화면에서는 질문만 합니다." storeKey="rules:campus" placeholder="예: 스터디룸은 한 번에 몇 시간까지 예약할 수 있나요?" />
 }
 
 export function Notes() {
