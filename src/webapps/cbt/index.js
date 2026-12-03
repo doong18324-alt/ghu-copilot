@@ -13,6 +13,7 @@ import pt12 from './pt12.js'
 import pt13 from './pt13.js'
 import pt14 from './pt14.js'
 import pt15 from './pt15.js'
+import pt16 from './pt16.js'
 import rn from './rn.js'
 import rn3 from './rn3.js'
 import rn4 from './rn4.js'
@@ -27,6 +28,7 @@ import rn12 from './rn12.js'
 import rn13 from './rn13.js'
 import rn14 from './rn14.js'
 import rn15 from './rn15.js'
+import rn16 from './rn16.js'
 import rt from './rt.js'
 import rt3 from './rt3.js'
 import rt4 from './rt4.js'
@@ -132,8 +134,8 @@ import rd13 from './rd13.js'
 import rd14 from './rd14.js'
 
 export const MORE = {
-  pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12, ...pt13, ...pt14, ...pt15],
-  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15],
+  pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12, ...pt13, ...pt14, ...pt15, ...pt16],
+  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15, ...rn16],
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7, ...rt8, ...rt9, ...rt10, ...rt11, ...rt12, ...rt13],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7, ...mt8, ...mt9, ...mt10, ...mt11, ...mt12, ...mt13],
   dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9, ...dh10, ...dh11, ...dh12, ...dh13, ...dh14],
