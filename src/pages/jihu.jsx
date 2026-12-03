@@ -10,7 +10,7 @@ import jihu from '../assets/jihu.webp'
 function Article({ a, open }) {
   return (
     <details className="jihu-art" open={open}>
-      <summary>「{a.src}」 {a.no}({a.title})</summary>
+      <summary>{a.no ? `「${a.src}」 ${a.no}(${a.title})` : `[${a.src}] ${a.title}`}</summary>
       {a.chap && <span className="muted small">{a.chap}</span>}
       {bodyBlocks(a.body).map((b, i) => b.rows ? (
         <div key={i} className="jihu-table-wrap">
@@ -20,6 +20,7 @@ function Article({ a, open }) {
           </table>
         </div>
       ) : <p key={i}>{b.text}</p>)}
+      {a.url && <p className="muted small">출처: <a href={a.url} target="_blank" rel="noreferrer">{a.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a> · {a.asof}</p>}
     </details>
   )
 }
@@ -28,13 +29,13 @@ function Answer({ q }) {
   const { found, direct } = askJihu(q)
   if (!found.length) return (
     <div className="msg ai jihu-msg"><span className="meta">지후</span>
-      학칙과 교학 규정에서 관련 조항을 찾지 못했습니다. 다른 낱말로 다시 물어보시거나, 두 규정에 없는 내용(세부 일정, 장학 기준 등)은 담당 부서에 확인해 주세요.
+      넣어 둔 자료에서 관련 내용을 찾지 못했습니다. 다른 낱말로 다시 물어보시거나 담당 부서(대표전화 062-958-7500)에 확인해 주세요.
     </div>
   )
   return (
     <div className="msg ai jihu-msg"><span className="meta">지후</span>
-      <p className="jihu-lead">{direct ? '요청하신 조항입니다.' : `관련 조항 ${found.length}건을 찾았습니다. 원문 그대로입니다.`}</p>
-      {found.map((a, i) => <Article key={a.src + a.no} a={a} open={i === 0} />)}
+      <p className="jihu-lead">{direct ? '요청하신 조항입니다.' : `관련 자료 ${found.length}건을 찾았습니다. 조항은 원문 그대로이고, 안내와 공시 자료는 출처를 함께 적었습니다.`}</p>
+      {found.map((a, i) => <Article key={a.src + a.no + a.title} a={a} open={i === 0} />)}
     </div>
   )
 }
@@ -62,12 +63,12 @@ export function JihuPage() {
         <img src={jihu} alt="광주보건대학교 AI 캐릭터 지후" width="112" height="112" />
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="page-title">지후 AI</h1>
-          <p className="muted">학칙과 교학 규정을 물어보면 해당 조항을 찾아 원문 그대로 보여 드립니다. 기준은 {REG_META.rev} 개정본이며 조항 {REG_META.count}개가 들어 있습니다. 세부 일정과 절차는 담당 부서에 확인해 주세요.</p>
+          <p className="muted">학칙·교학 규정 조항 {REG_META.count}개({REG_META.rev} 개정본)와 학교 홈페이지 안내, 대학알리미 공시 자료 {REG_META.facts}건을 넣어 두었습니다. 물어보면 해당 자료를 찾아 출처와 함께 보여 드립니다. 일정과 수치는 바뀔 수 있으니 중요한 일은 담당 부서에 확인해 주세요.</p>
         </div>
       </Card>
       <Card>
         <div className="chat-log jihu-log" aria-live="polite">
-          {log.length === 0 && <p className="muted">예: “휴학은 몇 학기까지 할 수 있나요?”, “교학 규정 제25조”</p>}
+          {log.length === 0 && <p className="muted">예: “휴학 신청은 어떻게 하나요?”, “기말시험은 언제예요?”, “교학 규정 제25조”</p>}
           {log.map((t, i) => (
             <div key={i} className="stack" style={{ gap: 10 }}>
               <div className="msg user">{t}</div>
@@ -78,7 +79,7 @@ export function JihuPage() {
         </div>
         <form className="row" onSubmit={e => { e.preventDefault(); ask() }}>
           <label className="sr-only" htmlFor="jihu-q">질문</label>
-          <input id="jihu-q" className="input" style={{ flex: '1 1 280px' }} value={q} onChange={e => setQ(e.target.value)} placeholder="학칙·교학 규정에 대해 물어보세요" />
+          <input id="jihu-q" className="input" style={{ flex: '1 1 280px' }} value={q} onChange={e => setQ(e.target.value)} placeholder="학칙, 학사일정, 장학, 학교 현황을 물어보세요" />
           <button className="btn primary" disabled={!q.trim()}>물어보기</button>
           {log.length > 0 && <button type="button" className="btn ghost" onClick={() => setLog([])}>대화 비우기</button>}
         </form>
