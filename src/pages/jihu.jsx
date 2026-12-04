@@ -37,6 +37,9 @@ function Answer({ q }) {
       {corrected && <p className="jihu-lead">"{corrected}"(으)로 바꿔 찾았습니다.</p>}
       <p className="jihu-lead">{direct ? '요청하신 조항입니다.' : `관련 자료 ${found.length}건을 찾았습니다. 조항은 원문 그대로이고, 안내와 공시 자료는 출처를 함께 적었습니다.`}</p>
       {found.map((a, i) => <Article key={a.src + a.no + a.title} a={a} open={i === 0} />)}
+      {found.some(a => a.no && /따로 정한다|따로 정할 수|따로 정하는/.test(a.body)) && (
+        <p className="jihu-lead muted small">위 조항 중 "따로 정한다"고 된 세부 기준은 별도 지침에 있어 지후에 들어 있지 않습니다. 담당 부서(교무처 062-958-7508, 7857)에 확인해 주세요.</p>
+      )}
     </div>
   )
 }
