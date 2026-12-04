@@ -67,7 +67,7 @@ export function JihuPage() {
         <img src={jihu} alt="광주보건대학교 AI 캐릭터 지후" width="112" height="112" />
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="page-title">지후 AI</h1>
-          <p className="muted">학칙·교학 규정 조항 {REG_META.count}개({REG_META.rev} 개정본)와 학교 홈페이지 안내, 대학알리미 공시 자료 {REG_META.facts}건을 넣어 두었습니다. 물어보면 해당 자료를 찾아 출처와 함께 보여 드립니다. 일정과 수치는 바뀔 수 있으니 중요한 일은 담당 부서에 확인해 주세요.</p>
+          <p className="muted">학칙·교학 규정 조항 {REG_META.count}개({REG_META.rev} 개정본)와 학교 홈페이지 안내·대학알리미 공시 자료 {REG_META.facts}건, 학교 홈페이지 원문(학과·교수진·교육과정 포함) {REG_META.site}건을 넣어 두었습니다. 물어보면 해당 자료를 찾아 출처와 함께 보여 드립니다. 일정과 수치는 바뀔 수 있으니 중요한 일은 담당 부서에 확인해 주세요.</p>
         </div>
       </Card>
       <Card>

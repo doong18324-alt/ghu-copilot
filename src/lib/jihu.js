@@ -1,12 +1,15 @@
 import RULES from '../data/regs-ghu.json'
 import FACTS from '../data/facts-ghu.json'
+import SITE from '../data/site-ghu.json'
 
-const REGS = [...RULES, ...FACTS]
+const REGS = [...RULES, ...FACTS, ...SITE]
+// 교수·강사 이름(교수소개 항목 제목의 첫 낱말)
+const PEOPLE = new Set(SITE.filter(a => a.chap.endsWith('교수소개')).map(a => a.title.split(' ')[0]))
 
 /* 지후 AI: 학칙·교학 규정 조항 원문, 학교 홈페이지 안내, 대학알리미 공시 수치를 찾아 보여 줍니다.
    AI 호출이 없어 토큰을 쓰지 않습니다.
    조항은 src/data/regs-ghu.json, 그 밖의 자료는 src/data/facts-ghu.json만 바꾸면 됩니다. */
-export const REG_META = { rev: '2026. 8. 14.', docs: ['학칙', '교학 규정'], count: RULES.length, facts: FACTS.length }
+export const REG_META = { rev: '2026. 8. 14.', docs: ['학칙', '교학 규정'], count: RULES.length, facts: FACTS.length, site: SITE.length }
 export const JIHU_SUGGEST = ['휴학 신청은 어떻게 하나요?', '자퇴하면 등록금은 얼마나 돌려받나요?', '기말시험은 언제예요?', '장학금 종류 알려 줘', '증명서는 어디서 떼요?', '우리 학교 취업률은?']
 
 // 일상 표현을 조항 제목 낱말로 이어 줍니다.
@@ -15,6 +18,7 @@ const OFFICES = ['기획처', '교무처', '학생취업처', '입학처', '총�
 const SYN = [
   ...DEPT_NAMES.map(n => [new RegExp(n.replace(/학과|학부$/, '') + '(학과|학부|과)'), [n + ' 소개']]),
   ...OFFICES.map(n => [new RegExp(n), [n + ' 업무와 연락처']]),
+  ...DEPT_NAMES.map(n => [new RegExp(n.replace(/학과|학부$/, '') + '(학과|학부|과)?.*(교수|교원|강사|선생님|교수진|조교)'), [n + ' 교수진']]),
   [/교훈|이념|비전|인재상|교육 ?목표|교육 ?목적|창학|상징|캐릭터|모모/, ['대학 이념, 교육목표, 비전']],
   [/연혁|역사|언제 ?생겼|설립|몇 ?년 ?(됐|되었)|몇 ?주년/, ['대학 연혁(2020~2026 주요 사항)']],
   [/조직도|부서|학과 ?목록|무슨 ?과|어떤 ?학과|학과가? ?몇|몇 ?개 ?학과|무슨 ?학과/, ['조직도와 학과 구성', '설치학과 및 입학정원']],
@@ -206,6 +210,7 @@ export function askJihu(question, _retry) {
     if (hit.length) return { found: hit, words: [], direct: true }
   }
   const ws = terms(q)
+  const qn = q.toLowerCase().replace(/[\s?!.]+/g, '')
   const how = /어떻게|방법|절차|신청|서류|어디|언제|며칠|기간|몇|전화|번호|위치/.test(q)
   const hit = SYN.filter(([re]) => re.test(q))
   const strong = hit.filter(h => !h[2])
@@ -218,6 +223,11 @@ export function askJihu(question, _retry) {
       else if (a.title.includes(k)) s += 12
     }
     const L = low(a)
+    const tn = L.title.replace(/\s+/g, '')
+    if (tn === qn) s += 40
+    else if (qn.length >= 3 && tn.startsWith(qn)) s += 15
+    // 사람 이름을 물으면 그 사람 항목을 맨 위로
+    for (const t of ws) if (PEOPLE.has(t) && a.title.startsWith(t + ' (')) s += 60
     for (const t0 of ws) {
       const t = t0.toLowerCase()
       if (L.title === t) s += 10
