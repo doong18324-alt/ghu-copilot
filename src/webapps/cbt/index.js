@@ -34,6 +34,7 @@ import rn16 from './rn16.js'
 import rn17 from './rn17.js'
 import rn18 from './rn18.js'
 import rn19 from './rn19.js'
+import rn20 from './rn20.js'
 import rt from './rt.js'
 import rt3 from './rt3.js'
 import rt4 from './rt4.js'
@@ -79,6 +80,7 @@ import dh13 from './dh13.js'
 import dh14 from './dh14.js'
 import dh15 from './dh15.js'
 import dh16 from './dh16.js'
+import dh17 from './dh17.js'
 import emt from './emt.js'
 import emt3 from './emt3.js'
 import emt4 from './emt4.js'
@@ -161,10 +163,10 @@ import rd17 from './rd17.js'
 
 export const MORE = {
   pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12, ...pt13, ...pt14, ...pt15, ...pt16, ...pt17, ...pt18],
-  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15, ...rn16, ...rn17, ...rn18, ...rn19],
+  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15, ...rn16, ...rn17, ...rn18, ...rn19, ...rn20],
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7, ...rt8, ...rt9, ...rt10, ...rt11, ...rt12, ...rt13, ...rt14, ...rt15, ...rt16],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7, ...mt8, ...mt9, ...mt10, ...mt11, ...mt12, ...mt13, ...mt14, ...mt15, ...mt16],
-  dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9, ...dh10, ...dh11, ...dh12, ...dh13, ...dh14, ...dh15, ...dh16],
+  dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9, ...dh10, ...dh11, ...dh12, ...dh13, ...dh14, ...dh15, ...dh16, ...dh17],
   emt: [...emt, ...emt3, ...emt4, ...emt5, ...emt6, ...emt7, ...emt8, ...emt9, ...emt10, ...emt11, ...emt12, ...emt13, ...emt14, ...emt15, ...emt16, ...emt17, ...emt18],
   dt: [...dt, ...dt3, ...dt4, ...dt5, ...dt6, ...dt7, ...dt8, ...dt9, ...dt10, ...dt11, ...dt12, ...dt13, ...dt14, ...dt15, ...dt16, ...dt17],
   opt: [...opt, ...opt3, ...opt4, ...opt5, ...opt6, ...opt7, ...opt8, ...opt9, ...opt10, ...opt11, ...opt12, ...opt13, ...opt14, ...opt15, ...opt16],
