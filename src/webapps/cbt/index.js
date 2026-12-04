@@ -32,6 +32,7 @@ import rn15 from './rn15.js'
 import rn16 from './rn16.js'
 import rn17 from './rn17.js'
 import rn18 from './rn18.js'
+import rn19 from './rn19.js'
 import rt from './rt.js'
 import rt3 from './rt3.js'
 import rt4 from './rt4.js'
@@ -135,6 +136,7 @@ import him12 from './him12.js'
 import him13 from './him13.js'
 import him14 from './him14.js'
 import him15 from './him15.js'
+import him16 from './him16.js'
 import rd from './rd.js'
 import rd3 from './rd3.js'
 import rd4 from './rd4.js'
@@ -153,13 +155,13 @@ import rd16 from './rd16.js'
 
 export const MORE = {
   pt: [...pt, ...pt3, ...pt4, ...pt5, ...pt6, ...pt7, ...pt8, ...pt9, ...pt10, ...pt11, ...pt12, ...pt13, ...pt14, ...pt15, ...pt16, ...pt17],
-  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15, ...rn16, ...rn17, ...rn18],
+  rn: [...rn, ...rn3, ...rn4, ...rn5, ...rn6, ...rn7, ...rn8, ...rn9, ...rn10, ...rn11, ...rn12, ...rn13, ...rn14, ...rn15, ...rn16, ...rn17, ...rn18, ...rn19],
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7, ...rt8, ...rt9, ...rt10, ...rt11, ...rt12, ...rt13, ...rt14, ...rt15],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7, ...mt8, ...mt9, ...mt10, ...mt11, ...mt12, ...mt13, ...mt14, ...mt15],
   dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9, ...dh10, ...dh11, ...dh12, ...dh13, ...dh14, ...dh15, ...dh16],
   emt: [...emt, ...emt3, ...emt4, ...emt5, ...emt6, ...emt7, ...emt8, ...emt9, ...emt10, ...emt11, ...emt12, ...emt13, ...emt14, ...emt15, ...emt16, ...emt17],
   dt: [...dt, ...dt3, ...dt4, ...dt5, ...dt6, ...dt7, ...dt8, ...dt9, ...dt10, ...dt11, ...dt12, ...dt13, ...dt14, ...dt15, ...dt16],
   opt: [...opt, ...opt3, ...opt4, ...opt5, ...opt6, ...opt7, ...opt8, ...opt9, ...opt10, ...opt11, ...opt12, ...opt13, ...opt14, ...opt15, ...opt16],
-  him: [...him, ...him3, ...him4, ...him5, ...him6, ...him7, ...him8, ...him9, ...him10, ...him11, ...him12, ...him13, ...him14, ...him15],
+  him: [...him, ...him3, ...him4, ...him5, ...him6, ...him7, ...him8, ...him9, ...him10, ...him11, ...him12, ...him13, ...him14, ...him15, ...him16],
   rd: [...rd, ...rd3, ...rd4, ...rd5, ...rd6, ...rd7, ...rd8, ...rd9, ...rd10, ...rd11, ...rd12, ...rd13, ...rd14, ...rd15, ...rd16],
 }
