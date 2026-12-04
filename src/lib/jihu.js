@@ -127,7 +127,74 @@ function terms(q) {
 }
 const count = (s, t) => s.split(t).length - 1
 
-export function askJihu(question) {
+// 대소문자 구분 없이 찾도록 소문자 사본을 만들어 둡니다.
+const LOW = new Map()
+const low = a => {
+  let v = LOW.get(a)
+  if (!v) { v = { title: a.title.toLowerCase(), chap: (a.chap || '').toLowerCase(), body: a.body.toLowerCase() }; LOW.set(a, v) }
+  return v
+}
+
+// 오타 보정: 한글을 자모로 풀어 비슷한 낱말을 찾습니다.
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'
+function jamo(t) {
+  let r = ''
+  for (const ch of t) {
+    const c = ch.charCodeAt(0) - 0xAC00
+    if (c >= 0 && c < 11172) r += CHO[Math.floor(c / 588)] + JUNG[Math.floor((c % 588) / 28)] + (c % 28 ? JONG[c % 28] : '')
+    else r += ch
+  }
+  return r
+}
+function grams(t) { const g = new Map(); for (let i = 0; i < t.length - 1; i++) { const k = t.slice(i, i + 2); g.set(k, (g.get(k) || 0) + 1) } return g }
+function dice(a, b) {
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0
+  const ga = grams(a), gb = grams(b); let m = 0
+  for (const [k, v] of ga) m += Math.min(v, gb.get(k) || 0)
+  return (2 * m) / (a.length - 1 + b.length - 1)
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j)
+  for (let i = 1; i <= m; i++) {
+    const cur = [i]
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    prev = cur
+  }
+  return prev[n]
+}
+const similar = (a, b) => Math.max(dice(a, b), 1 - lev(a, b) / Math.max(a.length, b.length))
+let VOCAB = null
+function vocab() {
+  if (VOCAB) return VOCAB
+  const set = new Set()
+  const add = w => { w = w.toLowerCase(); if (w.length >= 2 && w.length <= 14) set.add(w) }
+  for (const a of REGS) {
+    add(a.title.replace(/\s+/g, ''))
+    for (const w of (a.title + ' ' + a.body).split(/[^\p{L}\p{N}]+/u)) add(w)
+  }
+  for (const [, ks] of SYN) for (const k of ks) add(k.replace(/\s+/g, ''))
+  VOCAB = [...set].map(w => [w, jamo(w)])
+  return VOCAB
+}
+// 낱말마다 가장 비슷한 자료 낱말로 바꿉니다. 바꾼 것이 없으면 null.
+function correct(q) {
+  const words = q.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w.length >= 2)
+  const V = vocab(); let changed = false
+  const fixed = words.map(w => {
+    if (V.some(([v]) => v === w)) return w
+    const jw = jamo(w); let best = null, bs = 0
+    for (const [v, jv] of V) {
+      if (Math.abs(jv.length - jw.length) > Math.max(3, jw.length * 0.4)) continue
+      const d = similar(jw, jv)
+      if (d > bs || (d === bs && best && v.length > best.length)) { bs = d; best = v }
+    }
+    if (best && bs >= 0.75) { changed = true; return best }
+    return w
+  })
+  return changed ? fixed.join(' ') : null
+}
+
+export function askJihu(question, _retry) {
   const q = (question || '').trim()
   if (!q) return { found: [], words: [] }
   // "교학 규정 제14조"처럼 조항 번호를 직접 물은 경우
@@ -150,19 +217,29 @@ export function askJihu(question) {
       if (a.title === k) s += 18
       else if (a.title.includes(k)) s += 12
     }
-    for (const t of ws) {
-      if (a.title === t) s += 10
-      else if (a.title.includes(t)) s += 5
-      if (a.chap.includes(t)) s += 4
-      s += Math.min(count(a.body, t), 3)
+    const L = low(a)
+    for (const t0 of ws) {
+      const t = t0.toLowerCase()
+      if (L.title === t) s += 10
+      else if (L.title.includes(t)) s += 5
+      if (L.chap.includes(t)) s += 4
+      s += Math.min(count(L.body, t), 3) * (t.length >= 5 ? 3 : 1)
     }
     if (s > 0 && a.src === '교학 규정') s += 0.5
     if (s > 0 && how && a.src === '학교 안내') s += 8
     return { a, s }
   }).filter(x => x.s >= 3).sort((x, y) => y.s - x.s)
-  if (!scored.length) return { found: [], words: ws }
-  const top = scored[0].s
-  return { found: scored.filter(x => x.s >= top * 0.45).slice(0, 4).map(x => x.a), words: ws }
+  const top = scored.length ? scored[0].s : 0
+  const res = { found: scored.filter(x => x.s >= top * 0.45).slice(0, 4).map(x => x.a), words: ws, top }
+  // 자료에 없는 낱말이 있으면 오타로 보고 고친 질문으로도 찾아, 더 잘 맞는 쪽을 씁니다.
+  if (!_retry) {
+    const fixed = correct(q)
+    if (fixed) {
+      const r = askJihu(fixed, true)
+      if (r.found.length && r.top >= top) return { ...r, corrected: fixed }
+    }
+  }
+  return res
 }
 
 // 본문을 문단과 표로 나눕니다. '|'로 시작하는 줄이 표의 한 행입니다.

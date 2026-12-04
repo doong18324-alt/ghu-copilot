@@ -26,7 +26,7 @@ function Article({ a, open }) {
 }
 
 function Answer({ q }) {
-  const { found, direct } = askJihu(q)
+  const { found, direct, corrected } = askJihu(q)
   if (!found.length) return (
     <div className="msg ai jihu-msg"><span className="meta">지후</span>
       넣어 둔 자료에서 관련 내용을 찾지 못했습니다. 다른 낱말로 다시 물어보시거나 담당 부서(대표전화 062-958-7500)에 확인해 주세요.
@@ -34,6 +34,7 @@ function Answer({ q }) {
   )
   return (
     <div className="msg ai jihu-msg"><span className="meta">지후</span>
+      {corrected && <p className="jihu-lead">"{corrected}"(으)로 바꿔 찾았습니다.</p>}
       <p className="jihu-lead">{direct ? '요청하신 조항입니다.' : `관련 자료 ${found.length}건을 찾았습니다. 조항은 원문 그대로이고, 안내와 공시 자료는 출처를 함께 적었습니다.`}</p>
       {found.map((a, i) => <Article key={a.src + a.no + a.title} a={a} open={i === 0} />)}
     </div>
