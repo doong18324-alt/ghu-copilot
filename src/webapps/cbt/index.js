@@ -90,6 +90,7 @@ import emt13 from './emt13.js'
 import emt14 from './emt14.js'
 import emt15 from './emt15.js'
 import emt16 from './emt16.js'
+import emt17 from './emt17.js'
 import dt from './dt.js'
 import dt3 from './dt3.js'
 import dt4 from './dt4.js'
@@ -119,6 +120,7 @@ import opt12 from './opt12.js'
 import opt13 from './opt13.js'
 import opt14 from './opt14.js'
 import opt15 from './opt15.js'
+import opt16 from './opt16.js'
 import him from './him.js'
 import him3 from './him3.js'
 import him4 from './him4.js'
@@ -155,9 +157,9 @@ export const MORE = {
   rt: [...rt, ...rt3, ...rt4, ...rt5, ...rt6, ...rt7, ...rt8, ...rt9, ...rt10, ...rt11, ...rt12, ...rt13, ...rt14, ...rt15],
   mt: [...mt, ...mt3, ...mt4, ...mt5, ...mt6, ...mt7, ...mt8, ...mt9, ...mt10, ...mt11, ...mt12, ...mt13, ...mt14, ...mt15],
   dh: [...dh, ...dh3, ...dh4, ...dh5, ...dh6, ...dh7, ...dh8, ...dh9, ...dh10, ...dh11, ...dh12, ...dh13, ...dh14, ...dh15, ...dh16],
-  emt: [...emt, ...emt3, ...emt4, ...emt5, ...emt6, ...emt7, ...emt8, ...emt9, ...emt10, ...emt11, ...emt12, ...emt13, ...emt14, ...emt15, ...emt16],
+  emt: [...emt, ...emt3, ...emt4, ...emt5, ...emt6, ...emt7, ...emt8, ...emt9, ...emt10, ...emt11, ...emt12, ...emt13, ...emt14, ...emt15, ...emt16, ...emt17],
   dt: [...dt, ...dt3, ...dt4, ...dt5, ...dt6, ...dt7, ...dt8, ...dt9, ...dt10, ...dt11, ...dt12, ...dt13, ...dt14, ...dt15, ...dt16],
-  opt: [...opt, ...opt3, ...opt4, ...opt5, ...opt6, ...opt7, ...opt8, ...opt9, ...opt10, ...opt11, ...opt12, ...opt13, ...opt14, ...opt15],
+  opt: [...opt, ...opt3, ...opt4, ...opt5, ...opt6, ...opt7, ...opt8, ...opt9, ...opt10, ...opt11, ...opt12, ...opt13, ...opt14, ...opt15, ...opt16],
   him: [...him, ...him3, ...him4, ...him5, ...him6, ...him7, ...him8, ...him9, ...him10, ...him11, ...him12, ...him13, ...him14, ...him15],
   rd: [...rd, ...rd3, ...rd4, ...rd5, ...rd6, ...rd7, ...rd8, ...rd9, ...rd10, ...rd11, ...rd12, ...rd13, ...rd14, ...rd15, ...rd16],
 }
