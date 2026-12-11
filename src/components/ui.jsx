@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { AI_MODE } from '../lib/ai.js'
 
 const ICONS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
@@ -62,15 +61,6 @@ export function PageHead({ eyebrow, title, desc }) {
       {eyebrow && <span className="muted small">{eyebrow}</span>}
       <h1 className="page-title">{title}</h1>
       {desc && <p className="muted">{desc}</p>}
-    </div>
-  )
-}
-
-export function DemoBanner() {
-  if (AI_MODE !== 'demo') return null
-  return (
-    <div className="demo-banner" role="status">
-      시연 모드입니다. AI 응답은 예시이며, 입력한 내용은 이 브라우저에만 저장됩니다. 실제 AI 연결 방법은 연결 안내서를 참고하세요.
     </div>
   )
 }

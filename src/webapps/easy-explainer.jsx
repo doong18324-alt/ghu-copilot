@@ -9,7 +9,7 @@ const TERMS = { ...T1, ...Object.fromEntries(Object.entries(TERMS2).map(([k, v])
 /* 어려운 개념 쉽게 풀기·미니 퀴즈
    기존 앱(V2)은 분야마다 정해진 비유 문장 하나를 어떤 글에나 똑같이 붙였습니다.
    이 버전은 규칙으로 할 수 있는 일(문장 난이도 점검, 용어 풀이, 용어 퀴즈)만 규칙으로 하고,
-   글 내용에 맞춘 쉬운 설명과 비유는 지후 AI가 만들도록 나눴습니다. */
+   글 내용에 맞춘 쉬운 설명과 비유는 프롬프트 복사로 각자 쓰는 AI에서 받도록 나눴습니다. */
 
 const LEVELS = [['elementary', '초등학생 눈높이', '아주 쉬운 말과 생활 비유'], ['secondary', '중·고등학생 눈높이', '비유와 핵심 용어 연결'], ['college', '대학 신입생 눈높이', '구조와 전공 기초 어휘']]
 
@@ -94,7 +94,7 @@ export default function EasyExplainer({ app }) {
             <div className="card-head"><h2>한 줄 핵심</h2><span className="muted small">핵심어가 가장 많이 담긴 문장</span></div>
             <p style={{ margin: 0, fontWeight: 600 }}>{res.key}</p>
             {res.keys.length > 0 && <div className="wa-chips">{res.keys.map(k => <span key={k} className="badge">{k}</span>)}</div>}
-            <p className="muted small" style={{ margin: 0 }}>원문 문장을 그대로 고른 것입니다. 쉬운 말로 다시 쓴 요약과 일상 비유는 아래 지후 AI가 만듭니다.</p>
+            <p className="muted small" style={{ margin: 0 }}>원문 문장을 그대로 고른 것입니다. 쉬운 말로 다시 쓴 요약과 일상 비유는 아래 프롬프트를 복사해 AI에서 받으세요.</p>
           </section>
 
           <section className="card">
@@ -109,7 +109,7 @@ export default function EasyExplainer({ app }) {
 
           <section className="card">
             <div className="card-head"><h2>어려운 용어 풀이</h2><span className="muted small">사전에 있는 용어 {res.found.length}개</span></div>
-            {res.found.length === 0 ? <Notice>지금 사전에 등록된 용어가 이 글에는 없습니다. 지후 AI가 연결되면 글에 나온 용어를 모두 풀이합니다.</Notice> : (
+            {res.found.length === 0 ? <Notice>지금 사전에 등록된 용어가 이 글에는 없습니다. 아래 프롬프트를 복사해 AI에 넣으면 글에 나온 용어를 모두 풀이받을 수 있습니다.</Notice> : (
               <div className="grid">{res.found.map(t => <div key={t} className="tile"><b>{t}</b><span>{TERMS[t][level]}</span></div>)}</div>
             )}
           </section>

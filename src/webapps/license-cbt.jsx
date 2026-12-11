@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader, Notice, AiRefine } from './kit.jsx'
 import { useStored } from '../lib/store.js'
+import { useApi } from '../lib/useApi.js'
+import { useSession } from '../lib/session.jsx'
+
+// 학과에서 올린 문항(같은 학과 학생에게만 보입니다)
+function useDeptItems() {
+  const { user } = useSession() || {}
+  const [data] = useApi(user ? '/cbt/items' : '')
+  return data || []
+}
 import { JOBS, jobById, KUKSIWON_URL } from './cbt-data.js'
 
 /* 보건의료 국가고시 CBT 모의고사·오답노트
@@ -41,7 +50,7 @@ function parseCSV(text) {
 
 const csvCell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v)
 
-function fromCSV(text, fallbackJob) {
+export function fromCSV(text, fallbackJob) {
   const rows = parseCSV(text.replace(/^﻿/, ''))
   const out = []; const errors = []
   rows.forEach((r, i) => {
@@ -100,7 +109,9 @@ export default function LicenseCbt({ app }) {
   const [useUpload, setUseUpload] = useState(true)
   const [custom, setCustom] = useStored('webapps:cbt-custom', [])
   const [wrong, setWrong] = useStored('webapps:cbt-wrong', [])
-  const [exam, setExam] = useState(null)
+  // 풀던 시험은 계정에 임시 저장되어, 나갔다 들어와도 이어서 풉니다.
+  const [exam, setExam] = useStored('webapps:cbt-current', null)
+  const deptSets = useDeptItems()
   const [stats, setStats] = useStored('webapps:cbt-stats', {})
   const [dates, setDates] = useStored('webapps:cbt-date', {})
   const [perDay, setPerDay] = useStored('webapps:cbt-perday', 20)
@@ -116,8 +127,9 @@ export default function LicenseCbt({ app }) {
   const pool = useMemo(() => {
     const base = job.items.map(([s, q, o, a, e], i) => ({ id: `${job.id}-${i}`, job: job.id, subj: s, subjName: job.subjects.find(x => x[0] === s)[1], q, o, a, e, src: '바이탈 문항' }))
     const up = useUpload ? custom.filter(c => c.job === job.id) : []
-    return [...base, ...up]
-  }, [job, custom, useUpload])
+    const dept = deptSets.flatMap(set => set.items.filter(c => c.job === job.id).map((c, i) => ({ ...c, id: `d-${set.id}-${i}`, src: `${set.dept} 학과 문항` })))
+    return [...base, ...dept, ...up]
+  }, [job, custom, useUpload, deptSets])
 
   const subjects = useMemo(() => {
     const extra = [...new Map(pool.filter(p => p.subj.startsWith('x:')).map(p => [p.subj, p.subjName])).entries()]
@@ -252,6 +264,7 @@ export default function LicenseCbt({ app }) {
             <h2>{job.name} · {exam.title}</h2>
             <span className="muted small">{exam.mode === 'study' ? '학습 모드 · ' : '실전 모드 · '}{exam.done ? `${score} / ${exam.qs.length}점 (${Math.round(score / exam.qs.length * 100)}%) · 소요 ${fmt((exam.t1 || now) - exam.t0)}` : `${answered} / ${exam.qs.length} 답함 · 경과 ${fmt(now - exam.t0)}`}{Object.values(exam.flag || {}).filter(Boolean).length ? ` · 헷갈림 ${Object.values(exam.flag).filter(Boolean).length}` : ''}</span>
           </div>
+          {!exam.done && <p className="muted small" style={{ margin: 0 }}>답을 고를 때마다 자동으로 임시 저장됩니다. 화면을 닫았다가 다시 열어도 여기서 이어서 풀 수 있습니다.</p>}
 
           {exam.done && (
             <div className="wa-answer">

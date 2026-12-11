@@ -1,19 +1,22 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { PROVIDERS } from './providers.js'
-import { systemPrompt } from './prompts.js'
-import { getUser } from './auth.js'
+import { store, sql, FILE_DIR, DATA_DIR } from './db.js'
+import { hash, verify, startSession, endSession, endUserSessions, sessionUid, locked, noteFail, clearFail } from './auth.js'
+import { createCore, ApiError, publicUser } from '../src/core/core.js'
 
+/* GHU 바이탈 학교 서버: 화면(dist)과 저장 API를 한 주소에서 함께 내보냅니다.
+   AI 토큰은 쓰지 않습니다. AI는 구성원이 프롬프트를 복사해 각자 쓰는 AI에 붙여 넣습니다. */
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 loadEnv(path.join(ROOT, '..', '.env'))
 
 const PORT = Number(process.env.PORT || 8787)
-const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)
-const DAILY_LIMIT = Number(process.env.MAX_REQUESTS_PER_DAY || 200)
-const LOG_FILE = path.join(ROOT, '..', 'logs', 'usage.jsonl')
-const counts = new Map()
+const HOST = process.env.HOST || '0.0.0.0'
+const DIST = path.resolve(process.env.DIST_DIR || path.join(ROOT, '..', 'dist'))
+const MAX_FILE = Number(process.env.MAX_FILE_MB || 20) * 1024 * 1024
+const core = createCore({ store, hash, verify, adminIds: (process.env.ADMIN_IDS || '24032').split(',').map(s => s.trim()).filter(Boolean) })
 
 function loadEnv(file) {
   if (!fs.existsSync(file)) return
@@ -23,114 +26,123 @@ function loadEnv(file) {
   }
 }
 
-function cors(req, res) {
-  const origin = req.headers.origin
-  if (origin && ORIGINS.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin)
-    res.setHeader('Access-Control-Allow-Credentials', 'true')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  }
-}
-
 function json(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(body))
 }
 
-async function readBody(req) {
-  let raw = ''
+async function readRaw(req, limit) {
+  const chunks = []
+  let n = 0
   for await (const c of req) {
-    raw += c
-    if (raw.length > 2_000_000) throw new Error('요청이 너무 큽니다')
+    n += c.length
+    if (n > limit) throw new ApiError(413, '요청이 너무 큽니다.')
+    chunks.push(c)
   }
-  return JSON.parse(raw || '{}')
+  return Buffer.concat(chunks)
+}
+const readJson = async req => JSON.parse((await readRaw(req, 8 * 1024 * 1024)).toString('utf8') || '{}')
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' }
+
+function serveStatic(req, res, pathname) {
+  let file = path.join(DIST, decodeURIComponent(pathname))
+  if (!file.startsWith(DIST)) { res.writeHead(403); return res.end() }
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html')
+  if (!fs.existsSync(file)) { res.writeHead(404); return res.end('dist 폴더가 없습니다. npm run build를 먼저 실행해 주세요.') }
+  const ext = path.extname(file).toLowerCase()
+  const cache = file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'
+  res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': cache })
+  fs.createReadStream(file).pipe(res)
 }
 
-const PII = [
-  [/\b\d{6}\s?-\s?[1-4]\d{6}\b/g, '[주민등록번호 가림]'],
-  [/\b01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, '[휴대전화번호 가림]'],
-  [/(등록번호|환자번호|차트번호)\s*[:：]?\s*\d{4,}/g, '[등록번호 가림]'],
-]
-const mask = s => (process.env.MASK_PII === 'false' ? s : PII.reduce((t, [re, r]) => t.replace(re, r), s))
-
-function pickProvider(model) {
-  const id = model && model !== 'auto' ? model : process.env.DEFAULT_PROVIDER || 'claude'
-  const p = PROVIDERS[id]
-  if (!p) throw new Error(`알 수 없는 모델: ${id}`)
-  if (!process.env[p.key]) throw new Error(`${p.key}가 설정되지 않았습니다`)
-  if (!process.env[p.model]) throw new Error(`${p.model}가 설정되지 않았습니다`)
-  return { id, ...p, modelName: process.env[p.model] }
+// 파일함: 본인 파일만 올리고 받고 지웁니다.
+const fileQ = {
+  list: sql.prepare('SELECT id, name, size, mime, at FROM files WHERE uid = ? ORDER BY at DESC'),
+  one: sql.prepare('SELECT * FROM files WHERE id = ?'),
+  add: sql.prepare('INSERT INTO files (id, uid, name, size, mime, at) VALUES (?, ?, ?, ?, ?, ?)'),
+  del: sql.prepare('DELETE FROM files WHERE id = ?'),
 }
-
-function overLimit(userId) {
-  const key = `${userId}:${new Date().toISOString().slice(0, 10)}`
-  const n = (counts.get(key) || 0) + 1
-  counts.set(key, n)
-  return n > DAILY_LIMIT
-}
-
-function logUsage(entry) {
-  fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true })
-  fs.appendFile(LOG_FILE, JSON.stringify(entry) + '\n', () => {})
-}
-
-async function handleChat(req, res, user) {
-  const { task = 'chat', model, messages = [], context = '' } = await readBody(req)
-  if (!Array.isArray(messages) || messages.length === 0) return json(res, 400, { error: '메시지가 없습니다' })
-  if (overLimit(user.id)) return json(res, 429, { error: '오늘 사용 한도를 넘었습니다' })
-
-  const p = pickProvider(model)
-  const clean = messages.slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: mask(String(m.content || '')) }))
-  const system = systemPrompt(task, mask(String(context || '')).slice(0, 60000))
-
-  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' })
-  let out = ''
-  try {
-    for await (const t of p.run({ system, messages: clean, model: p.modelName })) {
-      out += t
-      res.write(t)
-    }
-  } catch (e) {
-    res.write(`\n\n[오류] ${e.message}`)
+async function handleFiles(req, res, me, id) {
+  if (!id && req.method === 'GET') return json(res, 200, fileQ.list.all(me.id))
+  if (!id && req.method === 'POST') {
+    const name = decodeURIComponent(String(req.headers['x-file-name'] || 'file')).replace(/[\\/]/g, '_').slice(0, 200)
+    const buf = await readRaw(req, MAX_FILE)
+    const fid = crypto.randomBytes(12).toString('hex')
+    fs.writeFileSync(path.join(FILE_DIR, fid), buf)
+    fileQ.add.run(fid, me.id, name, buf.length, String(req.headers['content-type'] || ''), new Date().toISOString())
+    return json(res, 200, { id: fid, name, size: buf.length })
   }
-  res.end()
-  logUsage({
-    at: new Date().toISOString(), user: user.id, role: user.role, task, provider: p.name, model: p.modelName,
-    inputChars: clean.reduce((n, m) => n + m.content.length, 0) + system.length, outputChars: out.length,
-  })
+  const f = fileQ.one.get(id)
+  if (!f || f.uid !== me.id) return json(res, 404, { error: '없는 파일입니다.' })
+  if (req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': f.mime || 'application/octet-stream', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}` })
+    return fs.createReadStream(path.join(FILE_DIR, f.id)).pipe(res)
+  }
+  if (req.method === 'DELETE') {
+    fs.rmSync(path.join(FILE_DIR, f.id), { force: true })
+    fileQ.del.run(f.id)
+    return json(res, 200, { ok: true })
+  }
+  json(res, 405, { error: '허용되지 않는 요청입니다.' })
 }
 
-function usageSummary() {
-  if (!fs.existsSync(LOG_FILE)) return { requests: 0, byProvider: {}, byRole: {} }
-  const month = new Date().toISOString().slice(0, 7)
-  const rows = fs.readFileSync(LOG_FILE, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => r.at.startsWith(month))
-  const tally = key => rows.reduce((o, r) => ({ ...o, [r[key]]: (o[r[key]] || 0) + 1 }), {})
-  return { month, requests: rows.length, byProvider: tally('provider'), byRole: tally('role') }
+async function currentUser(req) {
+  const uid = sessionUid(req)
+  if (!uid) return null
+  const u = await store.get('users', uid)
+  return u && !u.disabled ? publicUser(u) : null
+}
+
+async function handleApi(req, res, url) {
+  const p = url.pathname.slice(4) // '/api' 뒤
+  if (p === '/health') return json(res, 200, { ok: true, server: 'ghu-vital', storage: 'sqlite' })
+
+  if (p === '/auth/signup' && req.method === 'POST') {
+    const u = await core.signup(await readJson(req))
+    startSession(res, u.id)
+    return json(res, 200, u)
+  }
+  if (p === '/auth/login' && req.method === 'POST') {
+    const b = await readJson(req)
+    const id = String(b.id || '').trim()
+    if (locked(id)) return json(res, 429, { error: '비밀번호를 여러 번 틀려 10분 동안 로그인할 수 없습니다.' })
+    try {
+      const u = await core.login(b)
+      clearFail(id)
+      startSession(res, u.id)
+      return json(res, 200, u)
+    } catch (e) { noteFail(id); throw e }
+  }
+  if (p === '/auth/logout' && req.method === 'POST') { endSession(req, res); return json(res, 200, { ok: true }) }
+
+  const me = await currentUser(req)
+  if (p.startsWith('/files')) {
+    if (!me) return json(res, 401, { error: '로그인이 필요합니다.' })
+    return handleFiles(req, res, me, p.split('/')[2])
+  }
+  const body = req.method === 'GET' || req.method === 'DELETE' ? Object.fromEntries(url.searchParams) : await readJson(req)
+  if (req.method === 'DELETE' && req.headers['content-type']?.includes('json')) Object.assign(body, await readJson(req).catch(() => ({})))
+  const out = await core.handle(req.method, p, body, me)
+  // 관리자가 계정을 중지하거나 비밀번호를 초기화하면 그 사람의 로그인을 끊습니다.
+  if (me && (/^\/admin\/users\/[^/]+\/reset$/.test(p) || (/^\/admin\/users\/[^/]+$/.test(p) && body.disabled))) endUserSessions(decodeURIComponent(p.split('/')[3]))
+  return json(res, 200, out === undefined ? { ok: true } : out)
 }
 
 const server = http.createServer(async (req, res) => {
-  cors(req, res)
-  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end() }
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'same-origin')
   try {
     const url = new URL(req.url, 'http://localhost')
-    if (url.pathname === '/api/health') {
-      return json(res, 200, {
-        ok: true,
-        auth: process.env.AUTH_MODE || 'none',
-        providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, !!process.env[p.key]])),
-      })
-    }
-    const user = await getUser(req)
-    if (!user) return json(res, 401, { error: '로그인이 필요합니다' })
-    if (url.pathname === '/api/chat' && req.method === 'POST') return await handleChat(req, res, user)
-    if (url.pathname === '/api/usage' && user.role === 'admin') return json(res, 200, usageSummary())
-    json(res, 404, { error: '없는 경로입니다' })
+    if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url)
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: '허용되지 않는 요청입니다.' })
+    serveStatic(req, res, url.pathname)
   } catch (e) {
-    if (!res.headersSent) json(res, 500, { error: e.message })
+    const status = e instanceof ApiError ? e.status : 500
+    if (status === 500) console.error(e)
+    if (!res.headersSent) json(res, status, { error: status === 500 ? '서버 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.' : e.message })
     else res.end()
   }
 })
 
-const HOST = (process.env.AUTH_MODE || 'none') === 'none' ? '127.0.0.1' : process.env.HOST || '0.0.0.0'
-server.listen(PORT, HOST, () => console.log(`GHU 바이탈 중계 서버: http://${HOST}:${PORT} (인증 방식: ${process.env.AUTH_MODE || 'none'})`))
+server.listen(PORT, HOST, () => console.log(`GHU 바이탈 서버: http://${HOST}:${PORT}  (데이터: ${DATA_DIR})`))

@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+.env
+.git
+r_*.png
+ours2.json
+tools
+data-src

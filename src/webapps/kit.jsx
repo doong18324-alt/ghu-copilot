@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { askAI, AI_MODE } from '../lib/ai.js'
+import { PROMPTS } from '../../server/prompts.js'
 import { findPII, maskPII } from '../lib/privacy.js'
 import { AppMark } from '../components/AppMark.jsx'
 
-/* 바이탈 웹앱 공통 부품: 앱 머리말, 입력 칸, 선택 칩, 결과 상자, 지후 AI 다듬기 */
+/* 바이탈 웹앱 공통 부품: 앱 머리말, 입력 칸, 선택 칩, 결과 상자, AI 프롬프트 복사 */
 
 export function AppHeader({ app, children }) {
   return (
@@ -125,39 +125,31 @@ export function ResultDoc({ title, text, onChange, fileName = '초안.txt', extr
   )
 }
 
-/* 지후 AI로 다듬기
-   - 규칙으로 만든 초안과 입력값을 앱별 지침(서버의 app-<id> 작업)과 함께 보냅니다.
-   - 개인정보로 보이는 내용이 있으면 가린 뒤에만 보냅니다(서버에서도 한 번 더 가립니다).
-   - AI가 연결되지 않은 시연 모드에서는 버튼을 막고 이유를 알립니다. */
-export function AiRefine({ appId, prompt, label = '지후 AI로 다듬기', note, onResult }) {
-  const [out, setOut] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
+/* AI 프롬프트 복사
+   - 규칙으로 만든 초안과 입력값을 앱별 지침과 묶어 한 덩어리 프롬프트로 만듭니다.
+   - 구성원이 각자 쓰는 AI(ChatGPT, Claude, Gemini 등)에 붙여 넣어 씁니다. 토큰 연결은 없습니다.
+   - 개인정보로 보이는 내용은 가린 상태로만 복사합니다. */
+const BASE_RULE = '당신은 광주보건대학교 구성원을 돕는 AI 도우미입니다. 한국어 존댓말로 답하고, 확실하지 않은 사실은 추측하지 말고 모른다고 말하세요.'
+
+export function buildCopyPrompt(appId, prompt) {
+  const rule = (PROMPTS[`app-${appId}`] || BASE_RULE).replace(' "지후"입니다', '입니다')
+  return `[역할과 지켜야 할 규칙]\n${rule}\n\n[요청과 자료]\n${maskPII(prompt).trim()}`
+}
+
+export function AiRefine({ appId, prompt, note }) {
+  const [open, setOpen] = useState(false)
   const pii = findPII(prompt)
-  const live = AI_MODE === 'live'
-
-  async function run() {
-    setBusy(true); setErr(''); setOut('')
-    try {
-      const text = await askAI({ task: `app-${appId}`, messages: [{ role: 'user', content: maskPII(prompt) }], onToken: setOut })
-      onResult?.(text)
-    } catch (e) {
-      setErr(e.message || 'AI 응답을 받지 못했습니다.')
-    }
-    setBusy(false)
-  }
-
+  const text = prompt.trim() ? buildCopyPrompt(appId, prompt) : ''
   return (
     <section className="card wa-ai">
-      <div className="card-head"><h2>지후 AI로 한 단계 더</h2><span className={`badge ${live ? 'green' : ''}`}>{live ? 'AI 연결됨' : 'AI 연결 전'}</span></div>
-      <p className="muted small" style={{ margin: 0 }}>{note || '위 초안과 입력 내용을 바탕으로 문장을 자연스럽게 다듬고 빠진 부분을 채웁니다. 결과는 반드시 확인한 뒤 사용하세요.'}</p>
-      {pii.length > 0 && <Notice tone="bad">개인정보로 보이는 내용({pii.map(p => p.label).join(', ')})이 있습니다. AI에는 가린 상태로만 보냅니다.</Notice>}
+      <div className="card-head"><h2>AI에 붙여 넣을 프롬프트</h2></div>
+      <p className="muted small" style={{ margin: 0 }}>{note ? `${note} ` : ''}아래 버튼으로 복사해 평소 쓰는 AI에 붙여 넣으세요. 결과는 반드시 확인한 뒤 사용하세요.</p>
+      {pii.length > 0 && <Notice tone="bad">개인정보로 보이는 내용({pii.map(p => p.label).join(', ')})은 가린 상태로 복사됩니다.</Notice>}
       <div className="row">
-        <button type="button" className="btn soft app-open" disabled={!live || busy || !prompt.trim()} onClick={run} title={live ? '' : '교내 AI 서버가 연결되면 사용할 수 있습니다'}>{busy ? '다듬는 중…' : label}</button>
-        {!live && <span className="small muted">교내 AI 서버가 연결되면 사용할 수 있습니다. 지금은 위의 규칙 기반 초안을 쓰세요.</span>}
+        <CopyButton text={text} label="프롬프트 복사" primary />
+        <button type="button" className="btn" disabled={!text} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '내용 닫기' : '내용 보기'}</button>
       </div>
-      {err && <Notice tone="bad">{err}</Notice>}
-      {out && <ResultDoc title="지후 AI 결과" text={out} fileName="지후AI_결과.txt" />}
+      {open && text && <pre className="wa-prompt" style={{ whiteSpace: 'pre-wrap', margin: 0, fontSize: 13 }}>{text}</pre>}
     </section>
   )
 }

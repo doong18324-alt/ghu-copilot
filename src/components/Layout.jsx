@@ -1,12 +1,18 @@
-import { NavLink, Link, Outlet, useLocation, Navigate } from 'react-router-dom'
+import { NavLink, Link, Outlet, useLocation, Navigate, useNavigate } from 'react-router-dom'
 import { ROLES, SITE } from '../config.js'
-import { DemoBanner, Icon } from './ui.jsx'
 import { roleFromPath } from '../lib/store.js'
+import { useSession, allowedApps, homeOf } from '../lib/session.jsx'
+import { ROLE_NAMES } from '../core/core.js'
 
 export default function Layout() {
-  const role = roleFromPath(useLocation().pathname)
+  const { user, logout } = useSession()
+  const loc = useLocation()
+  const nav = useNavigate()
+  const role = roleFromPath(loc.pathname)
   const conf = ROLES[role]
-  if (!conf) return <Navigate to="/" replace />
+  if (!user) return <Navigate to="/start" replace state={{ from: loc.pathname }} />
+  const apps = allowedApps(user)
+  if (!conf || !apps.includes(role)) return <Navigate to={homeOf(user)} replace />
 
   return (
     <div className="app">
@@ -16,11 +22,13 @@ export default function Layout() {
           <span><span className="brand-name">{SITE.name}</span><span className="brand-sub">{SITE.sub}</span></span>
         </Link>
 
-        <div className="role-switch" aria-label="역할 전환">
-          {Object.entries(ROLES).map(([key, r]) => (
-            <NavLink key={key} to={`/${key}`} end={false} className={() => (key === role ? 'active' : '')}>{r.label}</NavLink>
-          ))}
-        </div>
+        {apps.length > 1 && (
+          <div className="role-switch" aria-label="앱 전환">
+            {apps.map(key => (
+              <NavLink key={key} to={`/${key}`} end={false} className={() => (key === role ? 'active' : '')}>{ROLES[key].label}</NavLink>
+            ))}
+          </div>
+        )}
 
         {conf.groups.map(g => (
           <div className="nav-group" key={g.label}>
@@ -39,10 +47,9 @@ export default function Layout() {
           <Link to="/faq">자주 묻는 질문</Link>
         </div>
 
-        <div className="usage">
-          <small>이번 달 사용량</small>
-          <div className="meter" aria-hidden="true"><div style={{ width: '0%' }} /></div>
-          <span>0 / [월 한도] 크레딧</span>
+        <div className="side-user">
+          <span><b>{user.name}</b><span className="muted">{[ROLE_NAMES[user.role], user.dept].filter(Boolean).join(' · ')}</span></span>
+          <button type="button" className="btn" style={{ minHeight: 34, padding: '0 12px' }} onClick={async () => { await logout(); nav('/start', { replace: true }) }}>로그아웃</button>
         </div>
       </nav>
 
@@ -51,15 +58,10 @@ export default function Layout() {
           <div className="topbar">
             <div>
               <div className="eyebrow">{conf.label} 앱</div>
-              <div className="title">[이름] {conf.greeting}</div>
-            </div>
-            <div className="row">
-              <label className="sr-only" htmlFor="global-search">검색</label>
-              <input id="global-search" className="input" type="search" placeholder="대화, 문서, 자료 검색" style={{ width: 240 }} />
-              <button className="btn" aria-label="알림" style={{ padding: 0, width: 44 }}><Icon name="bell" size={20} /></button>
+              <div className="title">{user.name} {conf.greeting}</div>
             </div>
           </div>
-          <DemoBanner />
+          {user.mustChange && <div className="check warn" role="alert">관리자가 비밀번호를 초기화했습니다. <Link to={`/${role}/account`}>내 계정</Link>에서 새 비밀번호로 바꿔 주세요.</div>}
           <Outlet />
         </div>
       </main>

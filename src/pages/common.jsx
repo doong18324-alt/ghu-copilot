@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom'
+import { useSession, homeOf } from '../lib/session.jsx'
 import ChatPanel from '../components/ChatPanel.jsx'
 import { Card, PageHead, Empty } from '../components/ui.jsx'
-import { ROLES, SITE } from '../config.js'
-import { useStored, uid, roleFromPath } from '../lib/store.js'
+import { SITE } from '../config.js'
+import { roleFromPath } from '../lib/store.js'
+import { api, uploadFile, fileUrl } from '../lib/api.js'
+import { useApi, act } from '../lib/useApi.js'
 import jihu from '../assets/jihu.webp'
 
 export function Hero({ title, desc, placeholder, chips = [] }) {
@@ -47,21 +50,31 @@ export function TaskPage({ task, title, desc, placeholder, notes }) {
 }
 
 export function FilesPage() {
-  const role = roleFromPath(useLocation().pathname)
-  const [files, setFiles] = useStored(`files:${role}`, [])
-  function add(e) {
-    const list = [...e.target.files].map(f => ({ id: uid(), name: f.name, size: f.size, at: new Date().toLocaleDateString('ko-KR') }))
-    setFiles([...list, ...files])
+  const { mode } = useSession()
+  const [list, reload] = useApi(mode === 'server' ? '/files' : '')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function add(e) {
+    const files = [...e.target.files]
     e.target.value = ''
+    setBusy(true); setErr('')
+    for (const f of files) { try { await uploadFile(f) } catch (x) { setErr(`${f.name}: ${x.message}`) } }
+    setBusy(false); reload()
   }
+  const remove = f => window.confirm(`‘${f.name}’을 지울까요?`) && act(() => api('DELETE', `/files/${f.id}`), reload, setErr)
+  if (mode !== 'server') {
+    return (<><PageHead title="파일함" desc="내 계정에 파일을 보관하고 어디서든 내려받습니다." /><Card><Empty>파일함은 학교 서버에서 열었을 때 쓸 수 있습니다. 지금은 서버 없이 열린 미리보기입니다.</Empty></Card></>)
+  }
+  const files = list || []
   return (
     <>
-      <PageHead title="파일함" desc="시연 모드에서는 파일 이름만 이 브라우저에 기록되고 내용은 어디에도 전송되지 않습니다." />
-      <Card title="내 파일" action={<label className="btn soft" style={{ display: 'inline-flex', alignItems: 'center' }}>파일 올리기<input type="file" multiple className="sr-only" onChange={add} /></label>}>
-        {files.length === 0 ? <Empty>올린 파일이 없습니다. 실제 연결 후에는 강좌봇, 문서 분석이 이 파일들을 근거로 답합니다.</Empty> : (
+      <PageHead title="파일함" desc="내 계정에만 보이는 파일 보관함입니다. 한 파일에 20MB까지 올릴 수 있습니다. 환자·학생 개인정보가 담긴 파일은 올리지 마세요." />
+      <Card title="내 파일" action={<label className="btn soft" style={{ display: 'inline-flex', alignItems: 'center' }}>{busy ? '올리는 중' : '파일 올리기'}<input type="file" multiple className="sr-only" onChange={add} disabled={busy} /></label>}>
+        {err && <div className="check warn" role="alert">{err}</div>}
+        {files.length === 0 ? <Empty>올린 파일이 없습니다.</Empty> : (
           <ul className="list">
             {files.map(f => (
-              <li key={f.id}><span>{f.name}</span><span className="row" style={{ gap: 8 }}><span className="muted small">{(f.size / 1024).toFixed(0)} KB · {f.at}</span><button className="btn" onClick={() => setFiles(files.filter(x => x.id !== f.id))}>삭제</button></span></li>
+              <li key={f.id}><a href={fileUrl(f.id)}>{f.name}</a><span className="row" style={{ gap: 8 }}><span className="muted small">{(f.size / 1024).toFixed(0)} KB · {f.at.slice(0, 10)}</span><button className="btn" onClick={() => remove(f)}>삭제</button></span></li>
             ))}
           </ul>
         )}
@@ -71,6 +84,25 @@ export function FilesPage() {
 }
 
 export function Login() {
+  const { user, mode, login, signup } = useSession()
+  const nav = useNavigate()
+  const [tab, setTab] = useState('login')
+  const [f, setF] = useState({ id: '', pw: '', pw2: '', name: '', role: 'student', dept: '', grade: '1', phone: '', email: '', consent: false })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  if (user) return <Navigate to={homeOf(user)} replace />
+  async function submit(e) {
+    e.preventDefault(); setErr('')
+    if (tab === 'signup' && f.pw !== f.pw2) return setErr('비밀번호 확인이 맞지 않습니다.')
+    setBusy(true)
+    try {
+      const u = tab === 'login' ? await login(f.id.trim(), f.pw) : await signup({ ...f, id: f.id.trim() })
+      nav(homeOf(u), { replace: true })
+    } catch (e2) { setErr(e2.message) }
+    setBusy(false)
+  }
+  const student = mode === 'local' ? f.role === 'student' : true
   return (
     <div className="login">
       <div className="card">
@@ -82,13 +114,48 @@ export function Login() {
             <div className="muted small">{SITE.sub}</div>
           </div>
         </div>
-        <button className="btn primary" disabled title="학교 통합인증 연결 후 사용">학교 통합인증으로 로그인 (연결 예정)</button>
-        <p className="muted small">통합인증(SSO)이 연결되면 계정의 소속에 따라 직원·교수·학생 화면이 자동으로 열립니다. 지금은 아래에서 역할을 골라 시연할 수 있습니다.</p>
-        <div className="role-grid">
-          {Object.entries(ROLES).map(([key, r]) => (
-            <Link key={key} to={`/${key}`}><b>{r.label}</b><span>{key === 'admin' ? '모델·비용·권한' : `${r.label} 앱 시연`}</span></Link>
-          ))}
+        <div className="login-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'login'} className={tab === 'login' ? 'on' : ''} onClick={() => { setTab('login'); setErr('') }}>로그인</button>
+          <button type="button" role="tab" aria-selected={tab === 'signup'} className={tab === 'signup' ? 'on' : ''} onClick={() => { setTab('signup'); setErr('') }}>처음 가입</button>
         </div>
+        <form className="stack login-form" style={{ gap: 12, textAlign: 'left' }} onSubmit={submit}>
+          <div className="field"><label htmlFor="l-id">학번 또는 사번</label>
+            <input id="l-id" className="input" inputMode="numeric" autoComplete="username" required value={f.id} onChange={set('id')} /></div>
+          {tab === 'signup' && (
+            <>
+              <div className="field"><label htmlFor="l-name">이름</label><input id="l-name" className="input" autoComplete="name" required value={f.name} onChange={set('name')} /></div>
+              {mode === 'local' && (
+                <div className="field"><label htmlFor="l-role">구분 (미리보기 전용)</label>
+                  <select id="l-role" className="input" value={f.role} onChange={set('role')}><option value="student">학생</option><option value="faculty">교수</option><option value="staff">직원</option></select></div>
+              )}
+              <div className="field"><label htmlFor="l-dept">{f.role === 'staff' ? '부서' : '학과'}</label>
+                <input id="l-dept" className="input" placeholder={mode === 'server' ? '학교 명단에 있으면 자동으로 들어갑니다' : ''} value={f.dept} onChange={set('dept')} /></div>
+              {student && (
+                <div className="row">
+                  <div className="field" style={{ flex: '0 0 110px' }}><label htmlFor="l-grade">학년{mode === 'server' ? ' (학생)' : ''}</label>
+                    <select id="l-grade" className="input" value={f.grade} onChange={set('grade')}>{['1', '2', '3', '4'].map(g => <option key={g}>{g}</option>)}</select></div>
+                  <div className="field" style={{ flex: 1 }}><label htmlFor="l-phone">전화번호{mode === 'server' ? ' (학생 필수)' : ''}</label>
+                    <input id="l-phone" className="input" type="tel" autoComplete="tel" placeholder="010-0000-0000" value={f.phone} onChange={set('phone')} /></div>
+                </div>
+              )}
+              <div className="field"><label htmlFor="l-email">이메일 (선택)</label><input id="l-email" className="input" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></div>
+            </>
+          )}
+          <div className="field"><label htmlFor="l-pw">비밀번호</label>
+            <input id="l-pw" className="input" type="password" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} required value={f.pw} onChange={set('pw')} /></div>
+          {tab === 'signup' && (
+            <>
+              <div className="field"><label htmlFor="l-pw2">비밀번호 확인</label>
+                <input id="l-pw2" className="input" type="password" autoComplete="new-password" required value={f.pw2} onChange={set('pw2')} />
+                <span className="muted small">영문과 숫자를 섞어 8자 이상</span></div>
+              <label className="consent"><input type="checkbox" checked={f.consent} onChange={set('consent')} />
+                <span>개인정보 수집·이용에 동의합니다. 학번·사번, 이름, 학과(부서), 학년, 전화번호, 이메일을 GHU 바이탈 계정 관리와 프로그램 이수·마일리지 관리에 쓰고, 졸업·퇴직 또는 탈퇴 요청 시 지웁니다.</span></label>
+            </>
+          )}
+          {err && <div className="check bad" role="alert">{err}</div>}
+          <button className="btn primary" disabled={busy}>{busy ? '확인 중' : tab === 'login' ? '로그인' : '가입하고 시작하기'}</button>
+          <p className="muted small" style={{ margin: 0 }}>{tab === 'login' ? '비밀번호를 잊었다면 AI대학혁신본부에 초기화를 요청해 주세요.' : mode === 'server' ? '학교에서 받은 학번·사번 명단에 있는 사람만 가입할 수 있습니다.' : '지금은 서버 없이 열린 미리보기입니다. 가입 정보는 이 브라우저에만 저장됩니다.'}</p>
+        </form>
         <div className="login-links">
           <Link to="/home">홈페이지</Link>
           <Link to="/about">본부 소개</Link>

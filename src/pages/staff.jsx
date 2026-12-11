@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { Hero } from './common.jsx'
 import { Card, Feature, PageHead, Empty } from '../components/ui.jsx'
 import { useStored, uid } from '../lib/store.js'
-import { askAI } from '../lib/ai.js'
+import { buildPrompt } from '../lib/promptCopy.js'
+import PromptOut from '../components/PromptOut.jsx'
 import { checkDocument } from '../lib/docCheck.js'
 
 const STAGES = ['사업계획', '품의·기안', '집행·공문', '정산', '결과보고']
@@ -178,6 +179,7 @@ export function Todo() {
 export function OfficialDocs() {
   const [form, setForm] = useState({ to: '', title: '', purpose: '' })
   const [draft, setDraft] = useState('')
+  const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   const [checks, setChecks] = useState(null)
   const set = k => e => setForm({ ...form, [k]: e.target.value })
@@ -186,25 +188,26 @@ export function OfficialDocs() {
     e.preventDefault()
     setBusy(true); setChecks(null)
     const prompt = `수신: ${form.to}\n제목: ${form.title}\n주요 내용: ${form.purpose}`
-    await askAI({ task: 'docs', messages: [{ role: 'user', content: prompt }], onToken: setDraft })
+    setPrompt(buildPrompt('docs', `다음 내용으로 공문 초안을 작성해 주세요.\n${prompt}`))
     setBusy(false)
   }
   return (
     <>
-      <PageHead title="공문·기안 작성" desc="초안을 만들고, 발송 전에 날짜 표기·맞춤법·개인정보를 점검합니다. 점검 기능은 지금도 실제로 작동합니다." />
+      <PageHead title="공문·기안 작성" desc="공문 초안용 프롬프트를 만들고, AI가 쓴 초안을 붙여 넣으면 날짜 표기·맞춤법·개인정보를 점검합니다." />
       <div className="grid-2">
         <Card title="1. 초안 만들기">
           <form className="stack" onSubmit={generate}>
             <div className="field"><label htmlFor="d-to">수신</label><input id="d-to" className="input" value={form.to} onChange={set('to')} placeholder="예: 각 학과장" /></div>
             <div className="field"><label htmlFor="d-title">제목</label><input id="d-title" className="input" value={form.title} onChange={set('title')} placeholder="예: 2027학년도 AI 교수법 워크숍 참가 안내" /></div>
             <div className="field"><label htmlFor="d-p">주요 내용</label><textarea id="d-p" className="textarea" value={form.purpose} onChange={set('purpose')} placeholder="일시, 장소, 대상, 요청 사항 등을 적어 주세요" /></div>
-            <button className="btn primary" disabled={busy}>{busy ? '작성 중' : '초안 만들기'}</button>
+            <button className="btn primary" disabled={busy}>프롬프트 만들기</button>
           </form>
+          {prompt && <PromptOut text={prompt} />}
         </Card>
         <Card title="2. 검토와 발송 전 점검">
           <div className="field">
-            <label htmlFor="d-draft">초안 (직접 고쳐 쓸 수 있습니다)</label>
-            <textarea id="d-draft" className="textarea" style={{ minHeight: 260 }} value={draft} onChange={e => setDraft(e.target.value)} />
+            <label htmlFor="d-draft">AI가 만든 초안을 붙여 넣으세요 (직접 고쳐 쓸 수 있습니다)</label>
+            <textarea id="d-draft" className="textarea" style={{ minHeight: 260 }} value={draft} onChange={e => setDraft(e.target.value)} placeholder="붙여 넣은 뒤 발송 전 점검을 누르면 날짜 표기, 맞춤법, 개인정보를 확인합니다." />
           </div>
           <div className="row">
             <button className="btn primary" onClick={() => setChecks(checkDocument(draft))} disabled={!draft.trim()}>발송 전 점검</button>
@@ -233,7 +236,7 @@ export function Meeting() {
   async function run() {
     setBusy(true)
     setActions(extractActions(text))
-    await askAI({ task: 'meeting', messages: [{ role: 'user', content: text }], onToken: setSummary })
+    setSummary(buildPrompt('meeting', `다음 회의 메모를 정리해 주세요.\n\n${text}`))
     setBusy(false)
   }
   return (
@@ -245,7 +248,7 @@ export function Meeting() {
           <button className="btn primary" onClick={run} disabled={busy || !text.trim()}>정리하기</button>
         </Card>
         <Card title="정리 결과">
-          {summary ? <div className="output">{summary}</div> : <Empty>정리 결과가 여기에 표시됩니다.</Empty>}
+          <PromptOut text={summary} empty="정리하기를 누르면 AI에 붙여 넣을 프롬프트가 만들어집니다. 할 일 추출은 바로 작동합니다." />
           <h3 style={{ fontSize: 15 }}>추출된 할 일</h3>
           {actions.length === 0 ? <Empty>"~까지", "~하기로", "담당" 같은 표현이 들어간 문장을 할 일로 뽑습니다.</Empty> : (
             <>

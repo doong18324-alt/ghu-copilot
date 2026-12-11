@@ -7,7 +7,7 @@ import { CASES, ROUNDS, ROLE_NAMES } from './ipe-cases.js'
    세 라운드(사정 소견, 우선 문제와 목표, 중재와 협력 요청) 동안 학생이 발언하면
    그 직종이 짚어야 할 핵심 항목을 얼마나 다뤘는지 보여 주고, 다른 직종의 질문을 받습니다.
    마지막에 모든 직종의 발언을 묶은 통합 돌봄 계획을 만듭니다. AI 없이 동작하며,
-   교내 AI가 연결되면 발언 피드백을 더 자세히 받을 수 있습니다. */
+   발언 피드백은 프롬프트를 복사해 각자 쓰는 AI에서 받습니다. */
 
 export default function IpeConference({ app }) {
   const [caseId, setCaseId] = useState(CASES[0].id)

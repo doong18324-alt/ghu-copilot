@@ -1,0 +1,10 @@
+services:
+  vital:
+    build: .
+    container_name: ghu-vital
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "18984:8787"   # 바깥 포트:컨테이너 포트. 학교에서 쓰는 포트로 바꾸세요.
+    volumes:
+      - ./data:/app/data   # 계정·기록 DB(vital.db)와 파일함. 이 폴더를 백업합니다.

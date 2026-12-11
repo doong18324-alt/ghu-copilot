@@ -175,7 +175,7 @@ export function AppDetail() {
         </Card>
         <Card title="이용 전 확인">
           <ul className="dot-list">
-            <li>입력한 내용은 서버로 보내지 않고 이 브라우저 안에서만 처리합니다.{NATIVE_IDS.includes(app.id) && ' 지후 AI로 다듬기를 누를 때만 개인정보를 가린 뒤 교내 AI 서버로 보냅니다.'}</li>
+            <li>입력한 내용은 서버로 보내지 않고 이 브라우저 안에서만 처리합니다.{NATIVE_IDS.includes(app.id) && ' 프롬프트 복사 시 개인정보로 보이는 내용은 가린 상태로 복사됩니다.'}</li>
             {app.stored && <li>올린 파일과 설정은 이 기기의 브라우저에 저장됩니다. 공용 PC에서는 사용 후 지워 주세요.</li>}
             <li>결과는 참고용 초안입니다. 사실과 수치는 원문과 담당자가 확인합니다.</li>
             {app.caution && <li><b>{app.caution}</b></li>}

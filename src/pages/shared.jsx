@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Card, PageHead, Empty } from '../components/ui.jsx'
 import { useStored, uid, roleFromPath } from '../lib/store.js'
+import { api } from '../lib/api.js'
+import { useApi, act } from '../lib/useApi.js'
+import { useSession } from '../lib/session.jsx'
 import { josa } from '../lib/korean.js'
 import shotBody from '../assets/apps/body-aligner.jpg'
 import shotOncare from '../assets/apps/vital-oncare.jpg'
@@ -83,24 +86,11 @@ export function Benefits({ program, compact = false }) {
   )
 }
 
-const SEED_PROGRAMS = [
-  { id: 'seed-1', type: '서포터즈', title: 'AI 서포터즈 모집 (예시)', resumeTitle: 'GHU AI 서포터즈 [기수]기', dept: '[주관 부서]', quota: 20, due: '', period: '[운영 기간]', start: '', end: '', benefits: ['활동비', '수료증', '비교과 마일리지'], benefitNote: '[활동비 금액, 마일리지 점수]', desc: '교내 AI 활용 사례를 찾아 알리는 학생 서포터즈입니다. 직원 화면에서 실제 공고로 바꿔 주세요.', open: true, applicants: [] },
-  { id: 'seed-2', type: '자격증 과정', title: '[자격증 과정명] (예시)', cert: '[취득 자격명]', dept: '[주관 부서]', quota: 30, due: '', period: '[운영 기간]', start: '', end: '', benefits: ['응시료 지원', '수료증'], benefitNote: '[지원 금액과 조건]', desc: '[과정 내용, 수료 기준]', open: true, applicants: [] },
-  { id: 'seed-3', type: '소단위과정', title: '[소단위과정명] (예시)', credit: 3, dept: '[주관 부서]', quota: 0, due: '', period: '[운영 기간]', start: '', end: '', benefits: ['학점 인정', '수료증'], benefitNote: '[인정 학점, 이수증 발급]', desc: '[이수 조건]', open: true, applicants: [] },
-  { id: 'seed-4', type: '가상학과', title: '[가상학과명] (예시)', credit: 12, dept: '[주관 부서]', quota: 0, due: '', period: '[운영 기간]', start: '', end: '', benefits: ['학점 인정'], benefitNote: '[이수 학점과 이수증]', desc: '[참여 학과, 이수 체계]', open: true, applicants: [] },
-  { id: 'seed-5', type: '비교과', title: '[비교과 프로그램명] (예시)', dept: '[주관 부서]', quota: 40, due: '', period: '[운영 기간]', start: '', end: '', benefits: ['비교과 마일리지'], benefitNote: '[마일리지 점수]', desc: '[운영 방식, 이수 기준]', open: true, applicants: [] },
-]
-
+// 프로그램 목록. 로그인 전 공개 화면은 공개 목록을, 앱 안에서는 내 신청 상태까지 함께 받습니다.
 export function usePrograms() {
-  const [posts, setPosts] = useStored('programs:posts', SEED_PROGRAMS)
-  // 예전에 저장된 예시 공고에는 새 항목(이력서 표기, 기간 등)을 채우고, 빠진 예시 공고는 더합니다.
-  const patched = posts.map(p => {
-    const seed = SEED_PROGRAMS.find(x => x.id === p.id)
-    return seed ? { ...seed, ...p, benefits: p.benefits ?? seed.benefits, resumeTitle: p.resumeTitle ?? seed.resumeTitle, cert: p.cert ?? seed.cert, credit: p.credit ?? seed.credit } : p
-  })
-  const onlySeeds = posts.every(p => String(p.id).startsWith('seed'))
-  const missing = onlySeeds ? SEED_PROGRAMS.filter(x => !posts.some(p => p.id === x.id)) : []
-  return [[...patched, ...missing], setPosts]
+  const { user } = useSession() || {}
+  const [data, reload] = useApi(user ? '/programs' : '/public/programs')
+  return [data || [], reload]
 }
 
 const daysLeft = due => {
@@ -173,21 +163,23 @@ function StepBar({ status }) {
 }
 
 export function ProgramAdmin() {
-  const [posts, setPosts] = usePrograms()
-  const blank = { type: PROGRAM_TYPES[0], title: '', resumeTitle: '', dept: '', quota: '', due: '', period: '', start: '', end: '', cert: '', credit: '', benefits: [], benefitNote: '', desc: '' }
+  const [all, reload] = usePrograms()
+  const { user } = useSession()
+  const posts = all.filter(p => p.manage)
+  const blank = { type: PROGRAM_TYPES[0], title: '', resumeTitle: '', dept: user.dept || '', quota: '', due: '', period: '', start: '', end: '', cert: '', credit: '', benefits: [], benefitNote: '', desc: '', audience: 'student' }
   const [warn, setWarn] = useState('')
   const [form, setForm] = useState(blank)
   const set = k => e => setForm({ ...form, [k]: e.target.value })
-  function add(e) {
+  async function add(e) {
     e.preventDefault()
     if (!form.title.trim()) return
     if (form.benefits.length === 0 && !form.benefitNote.trim()) return setWarn('참여 혜택을 하나 이상 고르거나 적어 주세요. 혜택이 없는 프로그램이면 "혜택 설명"에 "별도 혜택 없음"이라고 적습니다.')
-    setWarn('')
-    setPosts([{ ...form, id: uid(), title: form.title.trim(), benefitNote: form.benefitNote.trim(), quota: Number(form.quota) || 0, credit: Number(form.credit) || '', open: true, applicants: [], created: today() }, ...posts])
-    setForm(blank)
+    const ok = await act(() => api('POST', '/programs', form), reload, setWarn)
+    if (ok) setForm(blank)
   }
-  const update = (id, fn) => setPosts(posts.map(p => (p.id === id ? fn(p) : p)))
-  const setStatus = (pid, aid, status) => update(pid, x => ({ ...x, applicants: x.applicants.map(y => (y.id === aid ? { ...y, status } : y)) }))
+  const update = (id, body) => act(() => api('PUT', `/programs/${id}`, body), reload, setWarn)
+  const setStatus = (pid, aid, status) => act(() => api('PUT', `/programs/${pid}/applicants/${aid}`, { status }), reload, setWarn)
+  const remove = p => window.confirm(`‘${p.title}’ 공고를 지울까요? 신청 기록도 함께 지워집니다.`) && act(() => api('DELETE', `/programs/${p.id}`), reload, setWarn)
   const toggleBenefit = t => setForm({ ...form, benefits: form.benefits.includes(t) ? form.benefits.filter(x => x !== t) : [...form.benefits, t] })
   const openCount = posts.filter(p => programState(p)[0] === '모집 중').length
   const applied = posts.reduce((n, p) => n + p.applicants.length, 0)
@@ -196,7 +188,7 @@ export function ProgramAdmin() {
   const sec = (TYPE_INFO[form.type] || TYPE_INFO['기타']).section
   return (
     <>
-      <PageHead title="프로그램 등록·관리" desc="서포터즈, 자격증 과정, 비교과, 소단위과정, 가상학과를 올리면 학생 화면의 '프로그램 신청'에 바로 나타납니다. 선정과 수료를 처리하면 학생 이력서에 그대로 들어갑니다." />
+      <PageHead title="프로그램 등록·관리" desc="서포터즈, 자격증 과정, 비교과, 소단위과정, 가상학과를 올리면 학생 화면의 '프로그램 신청'에 바로 나타납니다. 수료 처리를 해야 학생 계정의 이수 기록과 마일리지에 잡힙니다. 선정·수료는 올린 담당자와 관리자만 처리합니다." />
       <Card>
         <div className="stat-row">
           <div className="stat" style={{ background: 'var(--green-soft)' }}><b style={{ color: 'var(--green)' }}>{openCount}</b><span>모집 중</span></div>
@@ -239,6 +231,8 @@ export function ProgramAdmin() {
             </div>
             <ResumeLine program={{ ...form, applicants: [] }} />
           </fieldset>
+          <div className="field" style={{ maxWidth: 260 }}><label htmlFor="p-aud">신청 대상</label>
+            <select id="p-aud" className="input" value={form.audience} onChange={set('audience')}><option value="student">학생</option><option value="faculty">교수</option><option value="staff">직원</option><option value="all">모든 구성원</option></select></div>
           <fieldset className="benefit-form">
             <legend>참여 혜택 <span className="muted small">학생 화면 카드에 강조되어 보입니다</span></legend>
             <div className="row" style={{ gap: 8 }}>
@@ -253,19 +247,22 @@ export function ProgramAdmin() {
           <div><button className="btn primary">올리기</button></div>
         </form>
       </Card>
-      {posts.length === 0 ? <Empty>올린 프로그램이 없습니다.</Empty> : (
+      {warn && <div className="check warn" role="alert">{warn}</div>}
+      {posts.length === 0 ? <Empty>{user.role === 'admin' ? '올라온 프로그램이 없습니다.' : '올린 프로그램이 없습니다.'}</Empty> : (
         <div className="pg-grid">
           {posts.map(p => (
             <ProgramCard key={p.id} program={p}>
               <div className="stack" style={{ gap: 8, width: '100%' }}>
+                {user.role === 'admin' && p.owner !== user.id && <span className="small muted">올린 사람: {p.ownerName}</span>}
                 {p.applicants.length === 0 ? <span className="small muted">아직 신청자가 없습니다.</span> : (
                   <ul className="pg-applicants">
                     {p.applicants.map(a => (
                       <li key={a.id}>
-                        <span>{a.name} <span className="muted small">{a.at}</span></span>
+                        <span>{a.name} <span className="muted small">{[a.id, a.dept, a.grade && `${a.grade}학년`, a.at].filter(Boolean).join(' · ')}</span></span>
                         <span className="row" style={{ gap: 6 }}>
                           <span className={`badge ${a.status === '수료' ? 'navy' : a.status === '선정' ? 'green' : ''}`}>{a.status === '선정' ? '참여 중' : a.status}</span>
-                          {a.status === '신청' && <button className="get-btn" onClick={() => setStatus(p.id, a.id, '선정')}>선정</button>}
+                          {a.status === '신청' && <><button className="get-btn" onClick={() => setStatus(p.id, a.id, '선정')}>선정</button><button className="get-btn" onClick={() => setStatus(p.id, a.id, '미선정')}>미선정</button></>}
+                          {a.status === '미선정' && <button className="get-btn" onClick={() => setStatus(p.id, a.id, '신청')}>되돌리기</button>}
                           {a.status === '선정' && <><button className="get-btn" onClick={() => setStatus(p.id, a.id, '수료')}>수료 처리</button><button className="get-btn" onClick={() => setStatus(p.id, a.id, '신청')}>선정 취소</button></>}
                           {a.status === '수료' && <button className="get-btn" onClick={() => setStatus(p.id, a.id, '선정')}>수료 취소</button>}
                         </span>
@@ -274,8 +271,8 @@ export function ProgramAdmin() {
                   </ul>
                 )}
                 <div className="row">
-                  <button className="btn" onClick={() => update(p.id, x => ({ ...x, open: !x.open }))}>{p.open ? '모집 마감' : '모집 재개'}</button>
-                  <button className="btn" onClick={() => setPosts(posts.filter(x => x.id !== p.id))}>삭제</button>
+                  <button className="btn" onClick={() => update(p.id, { open: !p.open })}>{p.open ? '모집 마감' : '모집 재개'}</button>
+                  <button className="btn" onClick={() => remove(p)}>삭제</button>
                 </div>
               </div>
             </ProgramCard>
@@ -287,13 +284,15 @@ export function ProgramAdmin() {
 }
 
 export function Programs() {
-  const [posts, setPosts] = usePrograms()
-  const [name, setName] = useStored('profile:student-name', '')
+  const [all, reload] = usePrograms()
+  const { user } = useSession()
   const [resume, setResume] = useStored(RESUME_KEY, null)
   const [type, setType] = useState('전체')
   const [benefit, setBenefit] = useState('')
   const [msg, setMsg] = useState('')
-  const mine = p => p.applicants.find(a => a.id === 'me')
+  const [err, setErr] = useState('')
+  const posts = all.filter(p => (p.audience || 'student') === 'all' || (p.audience || 'student') === user.role || user.role === 'admin')
+  const mine = p => p.my
   const shown = posts.filter(p => (type === '전체' || p.type === type) && (!benefit || (p.benefits || []).includes(benefit)))
   const usedBenefits = BENEFIT_TYPES.filter(t => posts.some(p => (p.benefits || []).includes(t)))
   const myList = posts.filter(mine)
@@ -301,13 +300,7 @@ export function Programs() {
     const src = `program:${p.id}`
     return ['activities', 'licenses', 'training'].some(k => (resume?.[k] || []).some(x => x.source === src))
   }
-  function toggle(p) {
-    setPosts(posts.map(x => {
-      if (x.id !== p.id) return x
-      if (mine(x)) return { ...x, applicants: x.applicants.filter(a => a.id !== 'me') }
-      return { ...x, applicants: [...x.applicants, { id: 'me', name: name.trim() || '[학생 이름]', at: today(), status: '신청' }] }
-    }))
-  }
+  const toggle = p => act(() => api(mine(p) ? 'DELETE' : 'POST', `/programs/${p.id}/apply`), reload, setErr)
   function toResume(p) {
     const st = mine(p).status
     setResume(r => mergeIntoResume(r, p, st))
@@ -322,23 +315,22 @@ export function Programs() {
         <div className="stat-row">
           <div className="stat" style={{ background: 'var(--green-soft)' }}><b style={{ color: 'var(--green)' }}>{posts.filter(p => programState(p)[0] === '모집 중').length}</b><span>모집 중</span></div>
           <div className="stat" style={{ background: 'var(--blue-soft)' }}><b style={{ color: 'var(--blue-dark)' }}>{myList.length}</b><span>내 신청</span></div>
-          <div className="stat" style={{ background: 'var(--amber-soft)' }}><b style={{ color: 'var(--amber)' }}>{myList.filter(p => mine(p).status !== '신청').length}</b><span>선정·수료</span></div>
+          <div className="stat" style={{ background: 'var(--amber-soft)' }}><b style={{ color: 'var(--amber)' }}>{myList.filter(p => ['선정', '수료'].includes(mine(p).status)).length}</b><span>선정·수료</span></div>
         </div>
-        <div className="field" style={{ maxWidth: 320 }}><label htmlFor="s-name">신청자 이름</label>
-          <input id="s-name" className="input" placeholder="통합인증 연결 후에는 자동 입력" value={name} onChange={e => setName(e.target.value)} /></div>
+        {err && <div className="check warn" role="alert">{err}</div>}
       </Card>
       <Card title="내 신청 현황" action={<Link to="../resume" className="small">이력서 보기</Link>}>
         {msg && <div className="check ok" role="status">{msg}</div>}
         {myList.length === 0 ? <Empty>신청한 프로그램이 없습니다.</Empty> : (
           <ul className="pg-mine">{myList.map(p => {
             const a = mine(p)
-            const can = a.status !== '신청'
+            const can = ['선정', '수료'].includes(a.status)
             return (
               <li key={p.id} className={`t-${(TYPE_INFO[p.type] || TYPE_INFO['기타']).tone}`}>
                 <div className="pg-mine-main">
                   <span className="pg-type">{p.type}</span>
                   <b>{p.title}</b>
-                  <StepBar status={a.status} />
+                  {a.status === '미선정' ? <span className="small muted">이번에는 선정되지 않았습니다.</span> : <StepBar status={a.status} />}
                 </div>
                 <div className="pg-mine-act">
                   {can
@@ -364,8 +356,8 @@ export function Programs() {
             const applied = !!mine(p)
             return (
               <ProgramCard key={p.id} program={p}>
-                <button className={applied ? 'get-btn' : 'get-btn solid'} disabled={!applied && state !== '모집 중'} onClick={() => toggle(p)}>{applied ? '신청 취소' : '신청하기'}</button>
-                {applied && <span className="small muted">{mine(p).status === '신청' ? '심사 대기' : mine(p).status === '선정' ? '선정, 참여 중' : '수료'}</span>}
+                {(!applied || mine(p).status === '신청') && <button className={applied ? 'get-btn' : 'get-btn solid'} disabled={!applied && state !== '모집 중'} onClick={() => toggle(p)}>{applied ? '신청 취소' : '신청하기'}</button>}
+                {applied && <span className="small muted">{{ 신청: '심사 대기', 선정: '선정, 참여 중', 수료: '수료', 미선정: '미선정' }[mine(p).status]}</span>}
               </ProgramCard>
             )
           })}</div>
@@ -393,13 +385,6 @@ export function maskName(name) {
 }
 
 // http(s) 주소만 링크로 씁니다.
-
-const SEED_ACH = [
-  { id: 'seed-b1', role: 'student', type: 'AI 프로젝트·캡스톤', title: '(예시) [AI를 활용한 캡스톤 프로젝트명]', author: '[학생 이름]', dept: '[학과]', date: '', desc: '[해결하려던 문제, 만든 결과물, 사용한 AI 도구]', cheers: 0 },
-  { id: 'seed-b2', role: 'faculty', type: 'AI 수업 혁신', title: '(예시) 강좌봇을 활용한 실습 사전학습 운영', author: '[교수 이름]', dept: '[학과]', date: '', desc: '[적용 교과목, 운영 방식, 학생 반응]', cheers: 0 },
-  { id: 'seed-b3', role: 'staff', type: '업무 자동화', title: '(예시) 회의록 정리와 할 일 추출 자동화', author: '[직원 이름]', dept: '[부서]', date: '', desc: '[어떤 업무를 어떻게 바꿨는지, 줄어든 시간이나 건수]', cheers: 0 },
-  { id: 'seed-b4', role: 'faculty', type: 'AI 앱·에이전트 개발', title: '(예시) [전공 실습용 앱 이름]', author: '[교수 이름]', dept: '[학과]', date: '', desc: '[어떤 수업에서 어떻게 쓰는지]', cheers: 0 },
-]
 
 // 기사 대표 사진: 16:9로 가운데를 잘라 줄입니다(브라우저 저장 용량을 아끼기 위해).
 export function readCover(file) {
@@ -447,7 +432,7 @@ export function Cover({ item, className = '' }) {
     : <div className={`news-cover empty ${className}`} style={{ background: `var(--${ROLE_TONE[item.role]}-soft)` }} aria-hidden="true"><span>{item.type}</span></div>
 }
 
-// 실제 실적. 코드에 들어 있어 모든 방문자에게 보입니다(서버 연결 전까지는 이 방식으로만 공개 게시가 됩니다).
+// 실제 실적. 코드에 들어 있어 모든 방문자에게 보입니다.
 const PROF = { role: 'faculty', author: '김현중', dept: '시니어운동처방학과', email: 'hjkim@ghu.ac.kr' }
 export const FEATURED = [
   { ...PROF, id: 'real-vital-oncare', type: 'AI 앱·에이전트 개발', date: '2026-11-27', photo: shotOncare, caption: 'GHU 바이탈 온케어 서비스 구성도',
@@ -490,14 +475,14 @@ export const FEATURED = [
 ]
 const FEATURED_IDS = new Set(FEATURED.map(f => f.id))
 
+// 성과 소식: 코드에 담긴 실제 실적(FEATURED) + 관리자 승인을 거친 글.
+// 앱 안에서는 내가 올린 대기·반려 글과(관리자는 전체) 확인 여부까지 함께 받습니다.
 export function useAchievements() {
-  const [stored, setItems] = useStored('achievements', SEED_ACH)
-  // 실제 실적은 항상 맨 앞에 두고(확인 수만 브라우저 값 사용), 예전 버전의 예시 글(자격증 등)은 뺍니다.
-  const items = [
-    ...FEATURED.map(f => ({ ...f, cheers: stored.find(x => x.id === f.id)?.cheers || 0 })),
-    ...stored.filter(x => !FEATURED_IDS.has(x.id) && !String(x.id).startsWith('seed-a') && !['seed-b2', 'seed-b4'].includes(x.id)),
-  ]
-  return [items, setItems]
+  const { user } = useSession() || {}
+  const [data, reload] = useApi(user ? '/ach' : '/public/news')
+  const items = [...(data || []).map(x => ({ ...x, date: x.date || (x.created || '').slice(0, 10) })), ...FEATURED.map(f => ({ ...f, status: '승인', featured: true, cheers: 0 }))]
+  items.sort((x, y) => (y.date || '').localeCompare(x.date || ''))
+  return [items, reload]
 }
 
 export function Achievements() {
@@ -507,15 +492,14 @@ export function Achievements() {
 
 function AchievementBoard({ role }) {
   const types = ACH_TYPES[role] || ACH_TYPES.staff
-  const [items, setItems] = useAchievements()
-  const [cheered, setCheered] = useStored(`achievements:cheered:${role}`, [])
-  const [author, setAuthor] = useStored(`profile:${role}-author`, '')
-  const [dept, setDept] = useStored(`profile:${role}-dept`, '')
-  const [email, setEmail] = useStored(`profile:${role}-email`, '')
+  const { user } = useSession()
+  const [items, reload] = useAchievements()
+  const [email, setEmail] = useStored('profile:contact-email', user.email || '')
   const blank = { type: types[0], title: '', summary: '', date: today(), desc: '', photo: '', caption: '' }
   const [form, setForm] = useState(blank)
   const [view, setView] = useState('전체')
   const [note, setNote] = useState('')
+  const [done, setDone] = useState('')
   const set = k => e => setForm({ ...form, [k]: e.target.value })
   async function onPhoto(e) {
     const file = e.target.files[0]
@@ -523,25 +507,23 @@ function AchievementBoard({ role }) {
     if (!file) return
     try { const photo = await readCover(file); setForm(f => ({ ...f, photo })); setNote('') } catch (err) { setNote(err.message) }
   }
-  function add(e) {
+  async function add(e) {
     e.preventDefault()
     if (!form.title.trim()) return
-    // 사진이 많아져 브라우저 저장 공간이 차면 올리지 않고 알려 줍니다.
-    const next = [{ ...form, email: email.trim(), id: uid(), title: form.title.trim(), summary: form.summary.trim(), caption: form.caption.trim(), role, owner: role, author: author.trim() || `[${ROLE_LABEL[role]} 이름]`, dept: dept.trim(), cheers: 0 }, ...items]
-    try { localStorage.setItem('ghu-copilot:achievements', JSON.stringify(next)) } catch { setNote('브라우저 저장 공간이 부족해 올리지 못했습니다. 사진을 빼거나 예전에 올린 글을 지운 뒤 다시 시도해 주세요.'); return }
-    setItems(next)
-    setForm(blank); setNote('')
+    const r = await act(() => api('POST', '/ach', { ...form, email: email.trim(), dept: user.dept }), reload, setNote)
+    if (r) {
+      setForm(blank)
+      setDone(r.status === '승인' ? '올렸습니다. 성과 소식에 바로 실립니다.' : '올렸습니다. 관리자 승인 뒤 성과 소식에 실립니다.')
+      setTimeout(() => setDone(''), 6000)
+    }
   }
-  function cheer(id) {
-    const on = cheered.includes(id)
-    setCheered(on ? cheered.filter(x => x !== id) : [...cheered, id])
-    setItems(items.map(x => (x.id === id ? { ...x, cheers: Math.max(0, (x.cheers || 0) + (on ? -1 : 1)) } : x)))
-  }
-  const count = r => items.filter(x => x.role === r).length
-  const shown = items.filter(x => view === '전체' || (view === '내가 올린 실적' ? x.owner === role : ROLE_LABEL[x.role] === view))
+  const cheer = id => act(() => api('POST', `/ach/${id}/cheer`), reload, setNote)
+  const remove = x => window.confirm(`‘${x.title}’ 글을 지울까요?`) && act(() => api('DELETE', `/ach/${x.id}`), reload, setNote)
+  const count = r => items.filter(x => x.role === r && x.status === '승인').length
+  const shown = items.filter(x => (x.status === '승인' || x.mine) && (view === '전체' || (view === '내가 올린 실적' ? x.mine : ROLE_LABEL[x.role] === view)))
   return (
     <>
-      <PageHead title="AI 활용 실적" desc="AI를 활용한 프로젝트, 직접 개발한 앱·에이전트, 수업·업무 개선 사례를 올리고 서로 확인합니다. 사진을 함께 올리면 공개 '성과 소식'에 기사 형태로 실립니다." />
+      <PageHead title="AI 활용 실적" desc="AI를 활용한 프로젝트, 직접 개발한 앱·에이전트, 수업·업무 개선 사례를 올리고 서로 확인합니다. 관리자가 승인하면 공개 '성과 소식'에 기사 형태로 실립니다." />
       <div><Link to="/news" className="btn soft" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>성과 소식 화면 보기</Link></div>
       <Card>
         <div className="stat-row">
@@ -561,10 +543,7 @@ function AchievementBoard({ role }) {
               <input id="a-date" type="date" className="input" value={form.date} onChange={set('date')} /></div>
           </div>
           <div className="row" style={{ alignItems: 'flex-end' }}>
-            <div className="field" style={{ flex: '1 1 200px' }}><label htmlFor="a-author">이름</label>
-              <input id="a-author" className="input" placeholder="통합인증 연결 후에는 자동 입력" value={author} onChange={e => setAuthor(e.target.value)} /></div>
-            <div className="field" style={{ flex: '1 1 200px' }}><label htmlFor="a-dept">{role === 'staff' ? '부서' : '학과'}</label>
-              <input id="a-dept" className="input" value={dept} onChange={e => setDept(e.target.value)} /></div>
+            <div className="field" style={{ flex: '1 1 200px' }}><span className="label-like">올리는 사람</span><div className="input readonly">{user.name}{user.dept ? ` · ${user.dept}` : ''}</div></div>
             <div className="field" style={{ flex: '1 1 240px' }}><label htmlFor="a-email">문의 받을 이메일</label>
               <input id="a-email" className="input" type="email" required placeholder="기사의 '문의하기'를 누르면 복사됩니다" value={email} onChange={e => setEmail(e.target.value)} /></div>
           </div>
@@ -584,7 +563,8 @@ function AchievementBoard({ role }) {
           <div className="field"><label htmlFor="a-desc">본문</label>
             <textarea id="a-desc" className="textarea" style={{ minHeight: 150 }} placeholder={'줄을 바꾸면 문단이 나뉩니다.\n1) 어떤 문제에서 시작했는지\n2) 어떤 AI 도구로 무엇을 만들었거나 바꿨는지\n3) 결과와 다음 계획'} value={form.desc} onChange={set('desc')} /></div>
           {note && <div className="check warn" role="alert">{note}</div>}
-          <div className="check warn">성적, 건강 정보, 다른 사람의 개인정보는 적지 마세요. 다른 사람 얼굴이 나온 사진은 동의를 받은 것만 올려 주세요. 올린 내용과 문의 이메일은 모든 구성원이 볼 수 있습니다.</div>
+          {done && <div className="check ok" role="status">{done}</div>}
+          <div className="check warn">관리자가 확인하고 승인하면 공개 '성과 소식'에 실립니다. 성적, 건강 정보, 다른 사람의 개인정보는 적지 마세요. 다른 사람 얼굴이 나온 사진은 동의를 받은 것만 올려 주세요. 올린 내용과 문의 이메일은 모든 구성원이 볼 수 있습니다.</div>
           <div><button className="btn primary">올리기</button></div>
         </form>
       </Card>
@@ -592,18 +572,18 @@ function AchievementBoard({ role }) {
         <TypeFilter value={view} onChange={setView} options={['전체', '직원', '교수', '학생', '내가 올린 실적']} />
         {shown.length === 0 ? <Empty>해당하는 실적이 없습니다.</Empty> : (
           <div className="ach-list">{shown.map(x => {
-            const on = cheered.includes(x.id)
+            const on = !!x.cheered
             return (
               <article key={x.id} className="ach-item">
                 <Link to={`/news/${x.id}`} className="ach-thumb" aria-label={`${x.title} 기사로 보기`}><Cover item={x} /></Link>
                 <div className="stack" style={{ gap: 6, minWidth: 0 }}>
-                  <span className="row" style={{ gap: 6 }}><span className={`badge ${ROLE_TONE[x.role]}`}>{ROLE_LABEL[x.role]}</span><span className="badge">{x.type}</span></span>
+                  <span className="row" style={{ gap: 6 }}><span className={`badge ${ROLE_TONE[x.role]}`}>{ROLE_LABEL[x.role]}</span><span className="badge">{x.type}</span>{x.status === '대기' && <span className="badge amber">승인 대기</span>}{x.status === '반려' && <span className="badge red">반려</span>}</span>
                   <h3><Link to={`/news/${x.id}`}>{x.title}</Link></h3>
                   {(x.summary || x.desc) && <p className="small clamp">{x.summary || x.desc}</p>}
                   <span className="muted small">{x.author}{x.dept ? ` · ${x.dept}` : ''} · {x.date || '[날짜]'}</span>
                   <span className="row" style={{ gap: 8 }}>
-                    <button className={on ? 'btn soft' : 'btn'} style={{ minHeight: 36, padding: '0 14px' }} aria-pressed={on} onClick={() => cheer(x.id)}>확인했어요 {x.cheers || 0}</button>
-                    {x.owner === role && <button className="btn" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => setItems(items.filter(y => y.id !== x.id))}>삭제</button>}
+                    {!x.featured && x.status === '승인' && <button className={on ? 'btn soft' : 'btn'} style={{ minHeight: 36, padding: '0 14px' }} aria-pressed={on} onClick={() => cheer(x.id)}>확인했어요 {x.cheers || 0}</button>}
+                    {(x.mine || (user.role === 'admin' && !x.featured)) && <button className="btn" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => remove(x)}>삭제</button>}
                   </span>
                 </div>
               </article>

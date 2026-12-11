@@ -145,12 +145,12 @@ export function Resume() {
   // 바이탈에서 선정(참여 중)·수료한 프로그램과 내가 올린 AI 활용 실적을 가져옵니다.
   // 프로그램 구분에 따라 활동·경험, 보유자격증, 교육·이수 칸으로 나뉘어 들어갑니다.
   function importActivities() {
-    const mineDone = programs.map(p => [p, p.applicants.find(a => a.id === 'me')]).filter(([, a]) => a && a.status !== '신청')
+    const mineDone = programs.map(p => [p, p.my]).filter(([, a]) => a && ['선정', '수료'].includes(a.status))
     let next = { ...data }
     mineDone.forEach(([p, a]) => { next = mergeIntoResume(next, p, a.status) })
     const have = new Set(next.activities.map(a => a.source).filter(Boolean))
     const fromAchievements = achievements
-      .filter(a => a.owner === 'student' && !have.has(`ach:${a.id}`))
+      .filter(a => a.mine && a.status === '승인' && !have.has(`ach:${a.id}`))
       .map(a => ({ id: uid(), source: `ach:${a.id}`, title: a.title, detail: `AI 활용 실적 | ${a.type}`, from: a.date || '', to: '' }))
     next.activities = [...next.activities, ...fromAchievements]
     const n = mineDone.length + fromAchievements.length

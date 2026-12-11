@@ -735,3 +735,15 @@ button.get-btn { border: none; cursor: pointer; font-family: inherit; }
 .jihu-table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
 .jihu-table th, .jihu-table td { border: 1px solid var(--line, #D9DCE3); padding: 6px 10px; text-align: left; vertical-align: top; }
 .jihu-table th { background: var(--soft); font-weight: 700; white-space: nowrap; }
+
+/* 로그인·가입 */
+.boot { min-height: 100vh; }
+.login-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--soft); border-radius: 14px; padding: 4px; }
+.login-tabs button { border: 0; background: none; min-height: 42px; border-radius: 11px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; }
+.login-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.login .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.55; color: var(--muted); cursor: pointer; }
+.login .consent input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+.side-user { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.side-user b { display: block; font-size: 14px; }
+.label-like { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.input.readonly { display: flex; align-items: center; background: var(--soft); color: var(--muted); }
