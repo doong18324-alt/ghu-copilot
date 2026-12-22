@@ -16,7 +16,7 @@ export const CATEGORIES = ['학습·국가고시', '취업·진로', '학생 지
 
 // stored: 입력한 자료를 이 기기 브라우저에 저장하는지 여부
 // caution: 사용 전 꼭 알려야 할 내용
-export const WEBAPPS = [
+const ALL_WEBAPPS = [
   {
     id: 'vital-oncare', mono: '온케어', icon: oncareIcon, tone: 'green', version: 'V1', isNew: true,
     title: 'GHU 바이탈 온케어: 다학제 지역사회 건강관리',
@@ -223,12 +223,16 @@ export const WEBAPPS = [
 ]
 
 // 앱 아이콘: src/assets/apps/icons/<앱 id>.jpg 가 있으면 자동으로 붙습니다.
+// 보류 중인 앱: 목록·검색·바로 열기에서 모두 빠집니다. 다시 열 때는 여기서 지웁니다.
+export const HIDDEN_APPS = ['license-cbt']
+export const WEBAPPS = ALL_WEBAPPS.filter(a => !HIDDEN_APPS.includes(a.id))
+
 const ICONS = import.meta.glob('../assets/apps/icons/*.jpg', { eager: true, import: 'default' })
 for (const a of WEBAPPS) { const f = ICONS[`../assets/apps/icons/${a.id}.jpg`]; if (f && !a.icon) a.icon = f }
 
 export const appUrl = a => `./webapps/${a.id}.html`
 // 바이탈 디자인으로 다시 만든 앱(src/webapps/index.js에 등록)은 이 목록에 있습니다.
-export const NATIVE_IDS = ['press-notice', 'toast-maker', 'mind-rest', 'advising-guide', 'complaint-script', 'easy-explainer', 'license-cbt', 'admission-studio', 'career-clinic', 'home-massage', 'diet-planner', 'pet-signal', 'voucher-checker', 'future-strategy', 'privacy-shield', 'item-analysis', 'grading-helper', 'reflection-journal', 'lecture-cqi', 'senior-fitness', 'vital-oncare', 'ipe-conference', 'surface-anatomy']
+export const NATIVE_IDS = [...new Set(['press-notice', 'toast-maker', 'mind-rest', 'advising-guide', 'complaint-script', 'easy-explainer', 'license-cbt', 'admission-studio', 'career-clinic', 'home-massage', 'diet-planner', 'pet-signal', 'voucher-checker', 'future-strategy', 'privacy-shield', 'item-analysis', 'grading-helper', 'reflection-journal', 'lecture-cqi', 'senior-fitness', 'vital-oncare', 'ipe-conference', 'surface-anatomy'])].filter(id => !HIDDEN_APPS.includes(id))
 export const appById = id => WEBAPPS.find(a => a.id === id)
 
 // 띄어쓰기·대소문자와 관계없이 제목, 설명, 태그, 기능에서 찾습니다.
