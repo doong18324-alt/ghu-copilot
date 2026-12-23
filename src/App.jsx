@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react'
 const VitalOnCare = lazy(() => import('./webapps/vital-oncare.jsx'))
+const CbtItems = lazy(() => import('./pages/cbt-items.jsx'))
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { FilesPage, Login, TaskPage } from './pages/common.jsx'
 import { JihuPage } from './pages/jihu.jsx'
 import { StaffHome, Projects, Todo, OfficialDocs, Meeting, Evaluation } from './pages/staff.jsx'
 import { FacultyHome, Courses, BotBuilder, ItemGen, Training } from './pages/faculty.jsx'
-import { StudentHome, MyCourses, Clinical, StudyRoom, Notes, Records } from './pages/student.jsx'
+import { StudentHome, MyCourses, Exam, Clinical, StudyRoom, Notes, Records } from './pages/student.jsx'
 import { ProgramAdmin, Programs, Achievements } from './pages/shared.jsx'
 import { AdminHome, Approvals, Roster, Users, Mileage, RoomAdmin, Account } from './pages/ops.jsx'
 import { PublicLayout, Root, Home, About, Showcase, Article, Recruit } from './pages/public.jsx'
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="apps" element={<TaskPage task="apps" title="전공 앱 만들기" desc="만들고 싶은 실습용 앱을 말로 설명하면 화면 구성과 코드 초안을 만듭니다." placeholder="예: 학생이 관절가동범위를 입력하면 정상 범위와 비교해 주는 앱" />} />
         <Route path="training" element={<Training />} />
         <Route path="mileage" element={<Mileage />} />
+        <Route path="cbt-items" element={<Suspense fallback={null}><CbtItems /></Suspense>} />
         <Route path="account" element={<Account />} />
         <Route path="achievements" element={<Achievements />} />
         <Route path="webapps" element={<RoleApps role="faculty" />} />
@@ -82,6 +84,7 @@ export default function App() {
         <Route path="chat" element={<JihuPage />} />
         <Route path="courses" element={<MyCourses />} />
         <Route path="notes" element={<Notes />} />
+        <Route path="exam" element={<Exam />} />
         <Route path="clinical" element={<Clinical />} />
         <Route path="room" element={<StudyRoom />} />
         <Route path="programs" element={<Programs />} />

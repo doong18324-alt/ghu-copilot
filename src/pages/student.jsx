@@ -27,6 +27,9 @@ export function StudentHome() {
             <ul className="list">{list.map(c => <li key={c.id}><span>{c.name}</span><span className={`badge ${COURSE_BADGE[c.status][0]}`}>{COURSE_BADGE[c.status][1]}</span></li>)}</ul>
           )}
         </Card>
+        <Card title="국가고시 대비" action={<Link to="exam" className="small">풀러 가기</Link>}>
+          <p className="muted">직종별 문항을 과목별로 풀고, 풀던 시험과 오답노트는 계정에 저장되어 어디서든 이어서 풉니다.</p>
+        </Card>
         <Card title="이수 기록·마일리지" action={<Link to="records" className="small">자세히</Link>}>
           <div className="stat-row">
             <div className="stat" style={{ background: 'var(--blue-soft)' }}><b>{rec?.rows.length ?? 0}</b><span>수료 프로그램</span></div>

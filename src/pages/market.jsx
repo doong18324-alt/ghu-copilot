@@ -56,7 +56,7 @@ function AppCard({ app, detail = true }) {
 // 앱마켓 맨 위에 대표 앱 3개를 크게 소개합니다.
 const FEATURED = [
   ['vital-oncare', '온 학과가 함께하는 지역사회 건강관리', '휴대폰 하나로 평가하고, 10개 학과 결과를 하나의 건강지도와 맞춤계획으로 묶습니다.'],
-  ['surface-anatomy', '내 몸 위에 겹쳐 보는 체표 해부', '카메라로 몸 위에 뼈·근육·촉진점을 겹쳐 보며 실습 전에 위치를 익힙니다.'],
+  ['license-cbt', '국가고시, 과목별로 풀고 틀린 것만 다시', '10개 직종 연습 문항을 과목별로 풀고, 오답노트와 시험일까지의 공부 계획으로 관리합니다.'],
   ['career-clinic', '자소서와 면접을 경험에서부터', '실습·봉사 경험을 STAR로 정리해 의료기관 자기소개서 문장과 예상 면접 질문을 만듭니다.'],
 ]
 
@@ -90,7 +90,7 @@ function Shelves({ apps, detail = true }) {
   return <div className="store-grid">{sorted.map(a => <AppCard key={a.id} app={a} detail={detail} />)}</div>
 }
 
-function SearchBox({ value, onChange, id = 'market-q', placeholder = '앱 이름이나 할 일로 찾기 (예: 해부, 공지, 민원)' }) {
+function SearchBox({ value, onChange, id = 'market-q', placeholder = '앱 이름이나 할 일로 찾기 (예: 국시, 공지, 민원)' }) {
   return (
     <div className="market-search">
       <label htmlFor={id} className="sr-only">앱 검색</label>
